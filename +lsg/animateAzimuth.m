@@ -10,10 +10,11 @@ function file = animateAzimuth(sys, site, file, opts)
 %   file       GIF file to write (overwritten)
 %   Azimuths   inertial azimuths of the frames [rad] (default 0:5:355 deg)
 %   View       camera azimuth and elevation of the globe [deg] (default:
-%              40 deg West of the site and 20 deg North of it; from the
-%              North also for a southern site, so that z and the arc i
-%              stay in front of the globe)
-%   Size       width and height of the frames [px] (default [1650 840])
+%              40 deg West of the site and 20 deg north of its latitude,
+%              so that z and the arc i stay in front of the globe)
+%   Size       width and height of the frames [px] (default [1650 840]);
+%              the layout is made for the default, and smaller frames may
+%              crowd the panels
 %   DelayTime  time per frame [s] (default 0.12)
 %
 % OUTPUT
@@ -36,8 +37,9 @@ function file = animateAzimuth(sys, site, file, opts)
 % 180 deg - Az give the same plane tilt; due North and South give i = 90.
 %
 % Each frame is drawn at twice its size and averaged down, which smooths
-% the edges; one palette of 256 colors, taken from a sample of frames,
-% serves every frame, so that flat areas do not flicker.
+% the edges; one palette of 256 colors, white and 255 taken from the
+% other pixels of a sample of frames, serves every frame, so that flat
+% areas do not flicker.
 %
 % DEPENDENCY
 %   plotAngleArc3d on the MATLAB path, as for lsg.plotGlobe.
@@ -108,22 +110,28 @@ ylabel(axC, "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 % azMin clockwise to azMax, in the tint of the band.
 [E, N, U] = lsg.topocentricFrame(s.lat, s.lon);
 if ~isnan(s.azMin)
-    t = s.azMin + linspace(0, mod(s.azMax - s.azMin, 2*pi), 90);
+    t = s.azMin + linspace(0, sectorWidth(s.azMin, s.azMax), 90);
     wedge = U + 0.45 * (E * sin(t) + N * cos(t));
     wedge = [U wedge];
 end
 
-% Palette from a sample of frames, then every frame.
+% Palette: white, for the background, and 255 colors from the other
+% pixels of a sample of frames; then every frame.
 sample = opts.Azimuths(1:ceil(end/8):end);
-[~, map] = rgb2ind(cell2mat(arrayfun(@drawFrame, sample, UniformOutput=false).'), 256, "nodither");
+px = reshape(cell2mat(arrayfun(@drawFrame, sample, UniformOutput=false).'), [], 1, 3);
+px = px(any(px < 255, 3), 1, :);
+[~, map] = rgb2ind(px, 255, "nodither");
+map = [map; 1 1 1];
+% One call writes every frame: appending frame by frame, imwrite maps the
+% colors to the palette again, and white falls on a nearby entry.
+frames = zeros([flip(opts.Size) 1 numel(opts.Azimuths)], "uint8");
 for k = 1:numel(opts.Azimuths)
-    img = rgb2ind(drawFrame(opts.Azimuths(k)), map, "nodither");
-    if k == 1
-        imwrite(img, map, file, "gif", LoopCount=Inf, DelayTime=opts.DelayTime);
-    else
-        imwrite(img, map, file, "gif", WriteMode="append", DelayTime=opts.DelayTime);
-    end
+    rgb = drawFrame(opts.Azimuths(k));
+    img = rgb2ind(rgb, map, "nodither");
+    img(all(rgb == 255, 3)) = height(map) - 1;      % white exactly (rgb2ind bins colors)
+    frames(:, :, 1, k) = img;
 end
+imwrite(frames, map, file, "gif", LoopCount=Inf, DelayTime=opts.DelayTime);
 
     function img = drawFrame(a)
         % The frame for azimuth a, as an RGB image of opts.Size.

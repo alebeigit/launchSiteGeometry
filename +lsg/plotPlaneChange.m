@@ -7,7 +7,8 @@ function ax = plotPlaneChange(sys, names, opts)
 % INPUT
 %   sys       anything lsg.loadSites accepts, or its output
 %   names     sites to mark (default: Kourou, Sriharikota, Cape Canaveral,
-%             Vandenberg, Baikonur, Plesetsk)
+%             Vandenberg, Baikonur, Plesetsk;
+%             those of them in sys, or all its sites if none)
 %   Altitude  altitude of the circular parking orbit and of the perigee
 %             of the transfer orbit [km] (default 200)
 %   Axes      axes to draw in (default: current axes)
@@ -42,7 +43,7 @@ function ax = plotPlaneChange(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"]
+    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Altitude (1,1) double {mustBePositive} = 200
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
@@ -80,7 +81,7 @@ for k = 1:numel(names)
 end
 
 xlim(ax, [0 70]);  xticks(ax, 0:10:70);
-xlabel(ax, "launch-site latitude $|\phi|$ = plane change $\Delta i$ to the equator [deg]", ...
+xlabel(ax, "launch site latitude $|\phi|$ = plane change $\Delta i$ to the equator [deg]", ...
     st.text{:}, Color=st.ink);
 ylabel(ax, "$\Delta v$ [km/s]", st.text{:}, Color=st.ink);
 % Top left is empty: every cost grows with the angle.

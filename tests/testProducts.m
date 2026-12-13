@@ -100,6 +100,27 @@ for k = 1:height(cases)
 end
 end
 
+function testLaunchWindowsTimeZone(testCase)
+% A datetime with a time zone stands for its instant: the windows are
+% those of its UTC day, in UTC. Midnight in New York on 8 March 2026 (the
+% day clocks go forward) is 05:00 UTC on 8 March; 22:00 is 02:00 UTC on
+% 9 March.
+sys = testCase.TestData.sys;
+inc = deg2rad(51.6);
+zoned = datetime(2026, 3, 8, [0 22], 0, 0, TimeZone="America/New_York");
+utc   = datetime(2026, 3, [8 9]);
+for raan = deg2rad(0:5:355)
+    for k = 1:2
+        ref = lsg.launchWindows(sys, "Cape Canaveral", inc, raan, utc(k));
+        w   = lsg.launchWindows(sys, "Cape Canaveral", inc, raan, zoned(k));
+        verifyEqual(testCase, string(w.time.TimeZone), "UTC");
+        w.time.TimeZone = "";
+        verifyEqual(testCase, w(:, ["pass" "azimuth"]), ref(:, ["pass" "azimuth"]));
+        verifyEqual(testCase, seconds(w.time - ref.time), zeros(height(ref), 1), AbsTol=1e-6);
+    end
+end
+end
+
 function testLaunchWindowsVertexAndNone(testCase)
 sys = customSites([30 30], [0 0], [360 360]);
 day = datetime(2026, 12, 13);

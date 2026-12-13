@@ -43,7 +43,7 @@ function ax = plotRangeSafety(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = ["Cape Canaveral" "Vandenberg"]
+    names (1,:) string = defaultSites(sys, ["Cape Canaveral" "Vandenberg"])
     opts.Altitude (1,1) double {mustBePositive} = 200
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
@@ -71,7 +71,7 @@ for k = 1:numel(names)
     [lat, lon] = deal(s.lat(k), s.lon(k));
     if ~isnan(s.azMin(k))
         % Wedge: rays of 15 deg of arc over the sector, clockwise from azMin.
-        width = mod(s.azMax(k) - s.azMin(k), 2*pi);
+        width = sectorWidth(s.azMin(k), s.azMax(k));
         az = s.azMin(k) + linspace(0, width, 61);
         d  = deg2rad(15);
         latW = asin(sin(lat) * cos(d) + cos(lat) * sin(d) * cos(az));

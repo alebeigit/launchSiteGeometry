@@ -7,7 +7,8 @@ function ax = plotAzimuthCurves(sys, names, opts)
 % INPUT
 %   sys    anything lsg.loadSites accepts, or its output
 %   names  sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
-%          Vandenberg, Baikonur, Plesetsk)
+%          Vandenberg, Baikonur, Plesetsk;
+%          those of them in sys, or all its sites if none)
 %   Axes   axes to draw in (default: current axes)
 %
 % WHAT IS DRAWN
@@ -26,14 +27,14 @@ function ax = plotAzimuthCurves(sys, names, opts)
 % a polar orbit from any latitude.
 %
 % SOURCE
-%   Vallado (2013), Eq. (6-12), p. 338; sectors from Table 6-2, p. 341.
+%   Vallado (2013), Eq. (6-11), p. 338; sectors from Table 6-2, p. 341.
 %
 % EXAMPLE
 %   figure, lsg.plotAzimuthCurves(lsg.loadSites());
 
 arguments
     sys
-    names (1,:) string = ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"]
+    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
 

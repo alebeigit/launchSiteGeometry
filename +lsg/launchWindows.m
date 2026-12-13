@@ -8,7 +8,9 @@ function w = launchWindows(sys, site, inc, raan, day)
 %   site   name of the launch site
 %   inc    inclination of the target orbit, 0 < inc < pi            [rad]
 %   raan   right ascension of its ascending node                   [rad]
-%   day    datetime: any time on the day of interest (UTC)
+%   day    datetime: any time on the day of interest (UTC); a datetime
+%          with a time zone is converted to UTC, and the day is its
+%          UTC day
 %
 % OUTPUT
 %   w      table, one row per window, in time order:
@@ -53,6 +55,7 @@ arguments
     day (1,1) datetime
 end
 
+if ~isempty(day.TimeZone), day.TimeZone = "UTC"; end   % same instant, in UTC
 sys = lsg.loadSites(sys);
 [lat, lon] = deal(sys.sites{site, "lat"}, sys.sites{site, "lon"});
 omega = sys.earth.omega;

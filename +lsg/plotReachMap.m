@@ -11,7 +11,8 @@ function ax = plotReachMap(sys, names, opts)
 % INPUT
 %   sys    anything lsg.loadSites accepts, or its output
 %   names  sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
-%          Vandenberg, Baikonur, Plesetsk)
+%          Vandenberg, Baikonur, Plesetsk;
+%          those of them in sys, or all its sites if none)
 %   Axes   axes to draw in (default: current axes)
 %
 % WHAT IS DRAWN
@@ -30,14 +31,14 @@ function ax = plotReachMap(sys, names, opts)
 %                  Polar orbits are the azimuth line 0 | 180 deg.
 %
 % SOURCE
-%   Vallado (2013), Eq. (6-12) and Table 6-2, pp. 338-341.
+%   Vallado (2013), Eq. (6-11) and Table 6-2, pp. 338-341.
 %
 % EXAMPLE
 %   figure, lsg.plotReachMap(lsg.loadSites());
 
 arguments
     sys
-    names (1,:) string = ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"]
+    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
 
@@ -89,7 +90,7 @@ plot(ax, NaN, NaN, Color=st.gray, LineWidth=3, DisplayName="site: range-safety s
 
 xlim(ax, [0 90]);  ylim(ax, [0 180]);
 xticks(ax, 0:15:90);  yticks(ax, 0:30:180);
-xlabel(ax, "launch-site latitude $|\phi|$ [deg]", st.text{:}, Color=st.ink);
+xlabel(ax, "launch site latitude $|\phi|$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax, "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 % Below the axes: inside, the legend would cover sites or reference lines.
 legend(ax, st.small{:}, Location="southoutside", NumColumns=3, Box="off", TextColor=st.ink);

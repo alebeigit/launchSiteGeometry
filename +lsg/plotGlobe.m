@@ -57,7 +57,7 @@ function ax = plotGlobe(sys, site, az, opts)
 %   https://github.com/alebeigit/plotAngleArc3d
 %
 % SOURCE
-%   Geometry of Vallado (2013), Fig. 6-8 and Eq. (6-12), pp. 338-339.
+%   Geometry of Vallado (2013), Fig. 6-8 and Eq. (6-11), pp. 338-339.
 %
 % EXAMPLE
 %   sys = lsg.loadSites();
@@ -110,7 +110,7 @@ toPole = hs * cos(az) > 1e-12;                     % heading toward the site's p
 toTop = mod(hs * pi/2 - u, 2*pi);                  % angle traveled to the point farthest from the equator
 s = linspace(0, (1 + one) * pi, 181);              % full circle or half
 cmap = interp1(1:6, st.teal, linspace(1.2, 6, 256));    % the palest end is too faint
-lims = rad2deg([abs(lat), pi - abs(lat)]);         % the site's inclinations, (5)
+lims = rad2deg([abs(lat), pi - abs(lat)]);         % the site's inclinations, (B)
 lims = lims + [-1 1] * (diff(lims) < 1);           % a site at a pole: polar orbits only
 if one
     colors = st.teal(4, :);
@@ -134,7 +134,7 @@ if one
     h = cross(U, v);
     arrow(ax, U, E, 0.4, "$\hat{\mathbf{E}}$", latex);
     arrow(ax, U, N, 0.4, "$\hat{\mathbf{N}}$", latex);
-    arrow(ax, U, U, 0.4, "$\hat{\mathbf{r}}$", latex);
+    rLabel = arrow(ax, U, U, 0.4, "$\hat{\mathbf{r}}$", latex);
     arrow(ax, U, v, 0.55, "$\hat{\mathbf{v}}$", latex);
     % Angles at the center: dotted radii up to the surface, arrows beyond.
     Q = [cos(lon); sin(lon); 0];                   % equator on the site's meridian
@@ -149,9 +149,10 @@ if one
     % animation the square would appear for one frame only.
     arc = {"Parent", ax, "LabelProperties", latex, "LineWidth", 1, "RightAngleMarker", false};
     % Each arc only where its angle is not zero (or, for i = pi, undefined).
+    azLabel = gobjects(0);
     if abs(sin(az / 2)) > 1e-6
-        plotAngleArc3d(N, v, arc{:}, Origin=U, Radius=0.22, Normal=-U, Label="$\mathrm{Az}$", ...
-            LabelOffset=1.45, Color=st.ink);
+        [~, azLabel] = plotAngleArc3d(N, v, arc{:}, Origin=U, Radius=0.22, Normal=-U, ...
+            Label="$\mathrm{Az}$", LabelOffset=1.45, Color=st.ink);
     end
     if sin(inc) > 1e-6
         plotAngleArc3d([0 0 1], h, arc{:}, Radius=1.3, Label="$i$", LabelOffset=1.1, Color=st.ink);
@@ -169,6 +170,12 @@ if one
     view(ax, rad2deg(lon - toNode) + 90, 12);
     setView(ax, opts.View);
     reach = 1.9;
+    % From some views a horizontal direction looks like r: the Az label,
+    % halfway along its arc, would then sit on the label of r. Move it out.
+    P = viewmtx(ax.View(1), ax.View(2));
+    if ~isempty(azLabel) && norm(P(1:2, 1:3) * (azLabel.Position(:) - rLabel.Position(:))) < 0.15
+        azLabel.Position = U + 1.8 * (azLabel.Position(:) - U);
+    end
 else
     [x, y, z] = onSphere(t, lat + 0*t, 1.003);
     hPar = plot3(ax, x, y, z, "--", Color=st.ink, LineWidth=0.75, Tag="parallel");
@@ -243,12 +250,12 @@ if all(isfinite(v))
 end
 end
 
-function arrow(ax, o, d, L, name, latex)
+function label = arrow(ax, o, d, L, name, latex)
 % Arrow of length L from point o along unit vector d, named at its tip.
 tip = o + 1.15 * L * d;
 ink = style().ink;
 quiver3(ax, o(1), o(2), o(3), L*d(1), L*d(2), L*d(3), 0, Color=ink, LineWidth=1, MaxHeadSize=0.4);
-text(ax, tip(1), tip(2), tip(3), name, latex{:});
+label = text(ax, tip(1), tip(2), tip(3), name, latex{:});
 end
 
 function arrowheads(ax, U, v, s, colors)

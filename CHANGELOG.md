@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-13
 
 First public version.
 
@@ -12,5 +12,5 @@ First public version.
 - Data: the Earth constants and 22 launch sites with their range-safety sectors, from Vallado (2013), as a JSON file with its sources.
 - Notebook `launchSiteGeometry.ipynb`: lecture notes that derive each equation and reproduce each figure and number with `lsg`.
 - Figures in one style: LaTeX text and one pastel palette.
-- Tests: 31 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
+- Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
 - Example: the script that makes the README images.

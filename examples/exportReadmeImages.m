@@ -1,8 +1,8 @@
 %% Export the images shown in README.md
 % Draws five figures and the animation and saves them to the images folder
 % of the repository, the figures at 200 dpi. Needs plotAngleArc3d on the
-% path (see README.md). Run from anywhere; the animation takes about a
-% minute.
+% path (see README.md). Run from anywhere; the animation takes about two
+% minutes.
 
 root = fileparts(fileparts(mfilename("fullpath")));
 addpath(root);

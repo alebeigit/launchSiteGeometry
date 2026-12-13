@@ -33,20 +33,22 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 ## Requirements
 
 - MATLAB R2022a or later (developed and tested on R2023a). No toolboxes.
-- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe` and `lsg.animateAzimuth`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Clone it beside this repository and add it to the path:
+- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe` and `lsg.animateAzimuth`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Version 2.1.1 or later. Clone it beside this repository:
 
 ```
 git clone https://github.com/alebeigit/plotAngleArc3d.git
 git clone https://github.com/alebeigit/launchSiteGeometry.git
 ```
 
-```matlab
-addpath("plotAngleArc3d")
-```
-
 ## Quick start
 
-Add the repository folder to the path (the package folder `+lsg` must not be added itself), then:
+From the folder that holds both clones, add both repositories to the path (the package folder `+lsg` must not be added itself):
+
+```matlab
+addpath("launchSiteGeometry", "plotAngleArc3d")
+```
+
+Then:
 
 ```matlab
 sys  = lsg.loadSites();                                  % Earth constants and 22 launch sites
@@ -89,7 +91,7 @@ Every function has a help header with inputs, outputs, units and sources: `help 
 7. Launch windows
 8. Plane change when the site cannot reach the orbit
 
-To run it, install JupyterLab and the MATLAB kernel of MathWorks into Python 3.8 or later, then open the notebook from the repository folder:
+To run it, install JupyterLab and MathWorks' MATLAB kernel for Jupyter into Python 3.8 or later, then open the notebook from the repository folder:
 
 ```
 python -m pip install jupyterlab jupyter-matlab-proxy
@@ -145,8 +147,8 @@ data/
   launch_sites.json         Earth constants and 22 launch sites with their sectors, with sources
 tests/
   testKernels.m             identities and unit tests of the kernels and the loader (13 tests)
-  testProducts.m            reachable inclinations, sidereal time, launch windows (5 tests)
-  testPlots.m               the figures, their legends and labels, the animation (13 tests)
+  testProducts.m            reachable inclinations, sidereal time, launch windows (6 tests)
+  testPlots.m               the figures, their legends and labels, the animation (14 tests)
 examples/
   exportReadmeImages.m      saves the images of this README
 images/                     the README images (made by examples/exportReadmeImages.m)
@@ -158,7 +160,7 @@ LICENSE
 README.md
 ```
 
-The library has three layers. Each layer only calls the ones above it.
+The library has three layers. A function calls the layers above its own and, within its layer, other functions of that layer (`groundTrack` calls `inclination`, `animateAzimuth` calls `plotGlobe`); nothing calls a layer below it.
 
 ```
 data (JSON) -> lsg.loadSites
@@ -187,7 +189,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.planeChangeDv(v1, v2, dInc)` | numbers or arrays | `dv` |
 | `lsg.siderealTime(t)` | `datetime` (UTC) | `theta` |
 | `lsg.inclinationRange(sys, names)` | sites | table: `lat, incMin, incMax, incMinSafe, incMaxSafe` |
-| `lsg.launchWindows(sys, site, inc, raan, day)` | one site, one orbit plane, one day | table: `time, pass, azimuth` |
+| `lsg.launchWindows(sys, site, inc, raan, day)` | one site, one orbit plane, one UTC day | table: `time, pass, azimuth` |
 | `lsg.plotGlobe(sys, site, az, Axes=, View=)` | one site, one or more azimuths | axes |
 | `lsg.plotAzimuthCurves(sys, names, Axes=)` | sites | axes |
 | `lsg.plotReachMap(sys, names, Axes=)` | sites | axes |
@@ -210,7 +212,7 @@ sys.earth.omega     7.292115e-5 rad/s      rotation rate
 sys.sites           table, one row per site: lat, lon, azMin, azMax [rad], note
 ```
 
-The sites and their range-safety sectors come from Vallado (2013), Table 6-2. A sector runs clockwise from `azMin` to `azMax`. The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. The sign of Alcantara's latitude is corrected (the table prints it as North); the file's notes record each change.
+The sites and their range-safety sectors come from Vallado (2013), Table 6-2. A sector runs clockwise from `azMin` to `azMax`. The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
 
 A custom file or struct with the same fields can be passed to `lsg.loadSites`.
 
@@ -246,7 +248,7 @@ From the repository folder, with plotAngleArc3d on the path:
 results = runtests("tests")
 ```
 
-31 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push. Without plotAngleArc3d, the four tests that need it (the globe with one azimuth, and the animation) are skipped, marked incomplete, and the other 27 pass.
+33 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the four tests that need it (the globe with one azimuth, and the animation) are skipped, marked incomplete, and the other 29 pass.
 
 | File | What is checked |
 |---|---|
@@ -254,7 +256,7 @@ results = runtests("tests")
 | `testProducts.m` | the reachable inclinations against dense sampling of the sector, for every sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it |
 | `testPlots.m` | no legend or label covers a curve, marker or reference line; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, plane-change curves and window dots equal the kernels; the animation writes its frames at the size asked |
 
-Beyond these tests, the library was compared with published examples: Curtis (2005), Example 6.10 and Problem 6.30; Vallado (2013), Table 6-2 and Examples 3-5, 6-4 and 6-7. Those comparisons are not part of this repository.
+Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sidereal time), and in the notebook: Curtis (2005), Example 6.10 (launch azimuths), and Vallado (2013), Examples 6-4 and 6-7 (plane changes). The library was also checked against Curtis (2005), Problem 6.30, and the inclinations printed in Vallado (2013), Table 6-2; those checks are not part of this repository.
 
 ## Figures
 
@@ -278,8 +280,8 @@ Beyond these tests, the library was compared with published examples: Curtis (20
 
 ## References
 
-- **Vallado (2013).** D. A. Vallado, *Fundamentals of Astrodynamics and Applications*, 4th ed., Microcosm Press, 2013. Eq. (3-47), p. 188 (sidereal time); pp. 337–344 (launch geometry, launch windows, Table 6-2, plane changes); Example 6-7 (combined maneuver); the data file.
-- **Curtis (2005).** H. D. Curtis, *Orbital Mechanics for Engineering Students*, Elsevier, 2005. Eq. (6.21) (plane change); Sec. 6.9 (launch azimuth and inclination, plane change at apoapsis, Example 6.10); Example 4.7 (sun-synchronous orbit).
+- **Vallado (2013).** D. A. Vallado, *Fundamentals of Astrodynamics and Applications*, 4th ed., Microcosm Press, 2013. Eq. (3-47), p. 188 (sidereal time); pp. 337–344 (launch geometry, launch windows, Table 6-2, plane changes); Example 3-5 (sidereal time); Examples 6-4 and 6-7 (plane changes); the data file.
+- **Curtis (2005).** H. D. Curtis, *Orbital Mechanics for Engineering Students*, Elsevier, 2005. Eq. (6.21) (plane change); Sec. 6.9 (launch azimuth and inclination, plane change at apoapsis, Example 6.10); Example 4.7 (sun-synchronous orbit); Problem 6.30.
 - **Wakker (2015).** K. F. Wakker, *Fundamentals of Astrodynamics*, TU Delft Library, 2015. Ch. 16 (launch geometry at the injection point, ground track).
 - **Larson & Wertz (1999).** W. J. Larson, J. R. Wertz (eds.), *Space Mission Analysis and Design*, 3rd ed., Microcosm, 1999. Sec. 6.4 (launch windows, Earth-fixed azimuth); Fig. 6-5 (Molniya orbit).
 - **Battin (1999).** R. H. Battin, *An Introduction to the Mathematics and Methods of Astrodynamics*, rev. ed., AIAA, 1999. Sec. 11.5.

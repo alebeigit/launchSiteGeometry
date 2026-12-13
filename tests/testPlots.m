@@ -316,6 +316,29 @@ tDesc = w.time(w.pass == "descending");
 verifyEqual(testCase, dot.YData, hours(tDesc(1) - tAsc(1)), AbsTol=1e-6);
 end
 
+function testPlotsWithCustomSites(testCase)
+% A custom struct without the sites of the default lists: each plot draws
+% the sites it has. A sector of 0 to 360 deg is the full circle.
+s.name  = "Custom";
+s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", {"A", "B"}, "lat", {30, -10}, "lon", {10, 120}, ...
+    "azMin", {0, NaN}, "azMax", {360, NaN});
+lsg.plotAzimuthCurves(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
+lsg.plotReachMap(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
+lsg.plotRotationGain(s, Parent=newFigure(testCase, [0 0 1200 420]));
+lsg.plotPlaneChange(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
+ax = lsg.plotLaunchWindows(s, "A", deg2rad(51.6), 1, datetime(2026, 12, 13), ...
+    Parent=newFigure(testCase, [0 0 1000 420]));
+verifyNumElements(testCase, findall(ax(2), "-regexp", "DisplayName", "^[AB] "), 2);
+
+ax = lsg.plotRangeSafety(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
+wedge = findall(ax, "Type", "patch");
+verifyNumElements(testCase, wedge, 1, "Only site A has a sector.");
+% The wedge of the full circle surrounds the site on every side.
+[x, y] = deal(wedge.XData - 10, wedge.YData - 30);
+verifyEqual(testCase, [min(x) < -10, max(x) > 10, min(y) < -10, max(y) > 10], true(1, 4));
+end
+
 function testAnimation(testCase)
 assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
 file = tempname + ".gif";

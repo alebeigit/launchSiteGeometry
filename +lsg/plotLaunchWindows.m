@@ -9,11 +9,14 @@ function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
 %   site    launch site of panel (a)
 %   inc     inclination of the target orbit, 0 < inc < pi            [rad]
 %   raan    right ascension of its ascending node                   [rad]
-%   day     datetime: any time on the day of interest (UTC)
+%   day     datetime: any time on the day of interest (UTC); a datetime
+%           with a time zone is converted to UTC, and the day is its
+%           UTC day
 %   Sites   sites marked in panel (b), besides site (default: Kourou,
-%           Sriharikota, Cape Canaveral, Vandenberg, Baikonur, Plesetsk);
-%           those that never lie under the orbit are left out
-%   Parent  figure or layout tile to draw in (default: current figure)
+%           Sriharikota, Cape Canaveral, Vandenberg, Baikonur, Plesetsk;
+%           those of them in sys, or all its sites if none); those that
+%           never lie under the orbit are left out
+%   Parent  figure or panel to draw in (default: current figure)
 %
 % OUTPUT
 %   ax      the two axes, [a b]
@@ -47,10 +50,11 @@ arguments
     inc (1,1) double {mustBeInRange(inc, 0, 3.141592653589793)}   % pi (validators take literals)
     raan (1,1) double {mustBeReal}
     day (1,1) datetime
-    opts.Sites (1,:) string = ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"]
+    opts.Sites (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Parent = gcf
 end
 
+if ~isempty(day.TimeZone), day.TimeZone = "UTC"; end   % as lsg.launchWindows
 sys   = lsg.loadSites(sys);
 [lat, lon] = deal(sys.sites{site, "lat"}, sys.sites{site, "lon"});
 omega = sys.earth.omega;
@@ -118,7 +122,7 @@ for k = reach
 end
 xlim(ax(2), deg([-m m]) + [-5 5]);
 ylim(ax(2), [0 24]);  yticks(ax(2), 0:3:24);
-xlabel(ax(2), "launch-site latitude $\phi$ [deg]", st.text{:}, Color=st.ink);
+xlabel(ax(2), "launch site latitude $\phi$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax(2), "ascending to descending window [h]", st.text{:}, Color=st.ink);
 title(ax(2), sprintf("(b) any site, orbit $i = %.1f^\\circ$", deg(inc)), st.text{:}, Color=st.ink, ...
     FontWeight="normal");

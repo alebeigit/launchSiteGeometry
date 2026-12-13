@@ -129,6 +129,9 @@ for lat = deg2rad([28.5 -28.5])
     verifyTrue(testCase, all(isnan([a b])));
 end
 verifyError(testCase, @() lsg.launchAzimuth(pi/2, 1), "lsg:launchAzimuth:pole");
+% An unknown latitude gives no azimuth, not the pole error.
+[a, b, f] = lsg.launchAzimuth(NaN, 1);
+verifyTrue(testCase, isnan(a) && isnan(b) && ~f);
 end
 
 % ------------------------------------------------ site in plane (N) ----
@@ -199,7 +202,7 @@ verifyTrue(testCase, azPolar > 3*pi/2 && azPolar < 2*pi);
 verifyEqual(testCase, azEast, pi/2, AbsTol=1e-12);
 end
 
-% ----------------------------------------------- plane change (P) ----
+% ----------------------------------------------------- ground track ----
 
 function testGroundTrackMatchesRotatedOrbit(testCase)
 % Circular motion in the inertial frame, r(t) = cos(nt) r0 + sin(nt) v0,
@@ -218,6 +221,8 @@ for t = [0 700 2600 5400]
     verifyTrue(testCase, all(lo >= -pi & lo < pi));
 end
 end
+
+% ----------------------------------------------- plane change (P) ----
 
 function testPlaneChangeDvMatchesVectors(testCase)
 [v1, v2, dInc] = ndgrid([1.6 3.07 7.8], [1.6 3.07 7.8], deg2rad([0 1e-7 5 28.5 51.6 90 180]));
@@ -239,6 +244,14 @@ verifyEqual(testCase, cross(E, N), U, AbsTol=1e-12);
 % Tortora & Palli Eq. (232): the polar axis is (0, cos(lat), sin(lat)).
 z = [0; 0; 1];
 verifyEqual(testCase, [z.' * E; z.' * N; z.' * U], [zeros(size(d.lat)); cos(d.lat); sin(d.lat)], AbsTol=1e-12);
+% A scalar latitude or longitude is used at every point.
+[lat, lon] = deal(0.3, [0 1 2]);
+[E1, N1, U1] = lsg.topocentricFrame(lat, lon);
+[E2, N2, U2] = lsg.topocentricFrame(lat + zeros(size(lon)), lon);
+verifyEqual(testCase, {E1, N1, U1}, {E2, N2, U2});
+[E1, N1, U1] = lsg.topocentricFrame(lon, lat);
+[E2, N2, U2] = lsg.topocentricFrame(lon, lat + zeros(size(lon)));
+verifyEqual(testCase, {E1, N1, U1}, {E2, N2, U2});
 end
 
 function testLoadSites(testCase)
@@ -248,6 +261,10 @@ verifyEqual(testCase, sys.sites{"Kourou", ["lat" "lon" "azMin" "azMax"]}, ...
     deg2rad([5.235 -52.772 351 95]), AbsTol=1e-15);
 % Vallado prints +2.283 for Alcantara, which lies south of the equator.
 verifyEqual(testCase, sys.sites{"Alcantara", "lat"}, deg2rad(-2.283), AbsTol=1e-15);
+% Vallado prints +3.066 for Hammaguira, which lies west of Greenwich, and
+% -15 for the minimum azimuth of Kwajalein.
+verifyEqual(testCase, sys.sites{"Hammaguira", "lon"}, deg2rad(-3.066), AbsTol=1e-15);
+verifyEqual(testCase, sys.sites{"Kwajalein", "azMin"}, deg2rad(345), AbsTol=1e-15);
 verifyTrue(testCase, all(isnan(sys.sites{"Yavne", ["azMin" "azMax"]})), ...
     "A site without azimuth limits gets NaN.");
 % Vallado (2013) Eq. (6-15): speed of the equator 465.101 m/s.

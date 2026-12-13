@@ -5,7 +5,5 @@ function in = inSector(az, azMin, azMax)
 % nonzero multiple of 2*pi (e.g. 0 to 360 deg) is the full circle. NaN
 % limits (no sector listed) give false.
 
-width = mod(azMax - azMin, 2*pi);
-width(width == 0 & azMax ~= azMin) = 2*pi;
-in = mod(az - azMin, 2*pi) <= width;
+in = mod(az - azMin, 2*pi) <= sectorWidth(azMin, azMax);
 end

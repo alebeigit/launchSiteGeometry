@@ -7,10 +7,11 @@ function ax = plotRotationGain(sys, names, opts)
 % INPUT
 %   sys       anything lsg.loadSites accepts, or its output
 %   names     sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
-%             Vandenberg, Baikonur, Plesetsk)
+%             Vandenberg, Baikonur, Plesetsk;
+%             those of them in sys, or all its sites if none)
 %   Altitude  altitude of the circular target orbit [km] (default 200);
 %             it sets the inertial speed v = sqrt(mu/(R + Altitude))
-%   Parent    figure or layout tile to draw in (default: current figure)
+%   Parent    figure or panel to draw in (default: current figure)
 %
 % OUTPUT
 %   ax        the three axes, [a b c]
@@ -37,7 +38,7 @@ function ax = plotRotationGain(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"]
+    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Altitude (1,1) double {mustBePositive} = 200
     opts.Parent = gcf
 end

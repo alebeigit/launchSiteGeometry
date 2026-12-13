@@ -3,7 +3,7 @@ function [E, N, U] = topocentricFrame(lat, lon)
 %
 %   [E, N, U] = lsg.topocentricFrame(lat, lon)
 %
-% INPUT (scalars or vectors of the same length n)
+% INPUT (vectors of the same length n; a scalar is used at every point)
 %   lat   latitude                                              [rad]
 %   lon   longitude, or right ascension for an inertial frame   [rad]
 %
@@ -25,6 +25,8 @@ function [E, N, U] = topocentricFrame(lat, lon)
 
 lat = reshape(lat, 1, []);
 lon = reshape(lon, 1, []);
+lat = lat + zeros(size(lon));
+lon = lon + zeros(size(lat));
 
 E = [-sin(lon);             cos(lon);             zeros(size(lon))];
 N = [-sin(lat).*cos(lon);  -sin(lat).*sin(lon);   cos(lat)];
