@@ -1,0 +1,12 @@
+# Store text files with LF line endings in the repository
+* text=auto
+
+# MATLAB code: text, with MATLAB-aware diffs
+*.m text diff=matlab
+
+# Binary files: never change their line endings
+*.fig binary
+*.mat binary
+*.mlx binary
+*.png binary
+*.gif binary

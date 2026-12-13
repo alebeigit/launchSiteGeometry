@@ -1,0 +1,37 @@
+{
+  "name": "Launch sites",
+  "units": "angles in degrees (the loader converts them to radians); radius in km; mu in km^3/s^2; omega in rad/s",
+  "earth": {
+    "mu": 398600.4418,
+    "radius": 6378.137,
+    "omega": 7.292115e-5
+  },
+  "sites": [
+    {"name": "Alcantara",      "fullName": "Alcantara Space Center",                                   "location": "Alcantara, Brazil",     "lat":  -2.283, "lon":  -44.380, "azMin": 343,  "azMax":  90,  "note": "latitude sign corrected: Vallado (2013) prints +2.283 (North), but Alcantara, Brazil, lies south of the equator"},
+    {"name": "Baikonur",       "fullName": "Baikonur Cosmodrome (Tyuratam Missile and Space Center)",  "location": "Kazakhstan",            "lat":  45.997, "lon":   63.301, "azMin": 340,  "azMax":  90,  "note": ""},
+    {"name": "Dombarovsky",    "fullName": "Dombarovsky Launch Site",                                  "location": "Dombarovsky, Russia",   "lat":  50.803, "lon":   59.512, "azMin": null, "azMax": null, "note": "no azimuth limits listed; also Yasny nearby"},
+    {"name": "Kourou",         "fullName": "Guiana Space Center",                                      "location": "Kourou, French Guiana", "lat":   5.235, "lon":  -52.772, "azMin": 351,  "azMax":  95,  "note": ""},
+    {"name": "Hammaguira",     "fullName": "Hammaguira Space Track Range",                             "location": "Algeria",               "lat":  30.876, "lon":    3.066, "azMin": null, "azMax": null, "note": "closed"},
+    {"name": "Jiuquan",        "fullName": "Jiuquan Space Center",                                     "location": "China",                 "lat":  40.966, "lon":  100.285, "azMin": 101,  "azMax": 190,  "note": ""},
+    {"name": "Kapustin Yar",   "fullName": "Kapustin Yar Missile and Space Complex",                   "location": "Russia",                "lat":  48.648, "lon":   46.017, "azMin": 350,  "azMax": 107,  "note": ""},
+    {"name": "Kodiak",         "fullName": "Kodiak Launch Complex",                                    "location": "Kodiak, Alaska",        "lat":  57.436, "lon": -152.338, "azMin": 110,  "azMax": 220,  "note": ""},
+    {"name": "Plesetsk",       "fullName": "Plesetsk Missile and Space Complex",                       "location": "Russia",                "lat":  62.922, "lon":   40.661, "azMin": 330,  "azMax":  90,  "note": ""},
+    {"name": "Kwajalein",      "fullName": "Reagan Test Site",                                         "location": "Kwajalein Atoll",       "lat":   8.720, "lon":  167.732, "azMin": -15,  "azMax": 145,  "note": ""},
+    {"name": "San Marco",      "fullName": "San Marco Launch Platform",                                "location": "Indian Ocean (Kenya)",  "lat":  -2.941, "lon":   40.213, "azMin":  50,  "azMax": 150,  "note": ""},
+    {"name": "Sriharikota",    "fullName": "Satish Dhawan Space Center (Sriharikota Launching Range)", "location": "India",                 "lat":  13.727, "lon":   80.232, "azMin": 100,  "azMax": 290,  "note": ""},
+    {"name": "Svobodny",       "fullName": "Svobodny Launch Complex",                                  "location": "Russia",                "lat":  51.880, "lon":  128.374, "azMin": null, "azMax": null, "note": "closed, Vostochny replacement"},
+    {"name": "Taiyuan",        "fullName": "Taiyuan Space Center",                                     "location": "China",                 "lat":  38.849, "lon":  111.608, "azMin":  90,  "azMax": 190,  "note": ""},
+    {"name": "Tanegashima",    "fullName": "Tanegashima Space Center",                                 "location": "Yoshinobu, Japan",      "lat":  30.400, "lon":  130.974, "azMin":  90,  "azMax": 190,  "note": ""},
+    {"name": "Uchinoura",      "fullName": "Uchinoura Space Center (Kagoshima Space Center)",          "location": "Japan",                 "lat":  31.251, "lon":  131.081, "azMin":  20,  "azMax": 150,  "note": ""},
+    {"name": "Cape Canaveral", "fullName": "USAF Eastern Test Range",                                  "location": "Cape Canaveral, FL",    "lat":  28.533, "lon":  -80.575, "azMin":  32,  "azMax": 111,  "note": ""},
+    {"name": "Vandenberg",     "fullName": "USAF Western Test Range",                                  "location": "Vandenberg AFB, CA",    "lat":  34.669, "lon": -120.610, "azMin": 152,  "azMax": 202,  "note": ""},
+    {"name": "Wallops",        "fullName": "Wallops Island",                                           "location": "Wallops Island, VA",    "lat":  37.843, "lon":  -75.479, "azMin":  90,  "azMax": 160,  "note": ""},
+    {"name": "Woomera",        "fullName": "Woomera",                                                  "location": "Woomera, Australia",    "lat": -30.943, "lon":  136.521, "azMin": 350,  "azMax":  45,  "note": ""},
+    {"name": "Xichang",        "fullName": "Xichang",                                                  "location": "China",                "lat":  28.246, "lon":  102.027, "azMin":  94,  "azMax": 105,  "note": ""},
+    {"name": "Yavne",          "fullName": "Yavne Launch Facility",                                    "location": "Israel",                "lat":  31.898, "lon":   34.701, "azMin": null, "azMax": null, "note": "no azimuth limits listed"}
+  ],
+  "sources": {
+    "sites": "Vallado, D. A., Fundamentals of Astrodynamics and Applications, 4th ed., Microcosm Press, 2013, Table 6-2, p. 341: latitude, longitude, minimum and maximum launch azimuth, notes. An azimuth sector runs clockwise from azMin to azMax. Latitudes are used unchanged on a spherical Earth. Spelling of 'Vandenberg' and 'Australia' corrected; sign of Alcantara's latitude corrected (see its note); short names added for look-up. The minimum and maximum inclinations printed in the table are not stored: the library computes them.",
+    "earth": "Vallado (2013): equatorial radius and gravitational parameter from the table of constants (inside back cover, WGS-84/EGM-96 values); rotation rate, Sec. 3.2, p. 132."
+  }
+}

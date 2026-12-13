@@ -1,0 +1,6 @@
+# MATLAB autosave and backup files
+*.asv
+*.m~
+
+# Jupyter
+.ipynb_checkpoints/

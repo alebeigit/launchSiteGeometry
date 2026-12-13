@@ -1,0 +1,371 @@
+function tests = testPlots
+%TESTPLOTS The figures: geometry drawn, no legend or label over data,
+% LaTeX everywhere, graphics defaults untouched.
+%
+%   results = runtests("tests")      % from the launchSiteGeometry folder
+%
+% The globe with one azimuth and the animation need plotAngleArc3d on the
+% path (https://github.com/alebeigit/plotAngleArc3d); without it the four
+% tests that draw them are reported as incomplete.
+tests = functiontests(localfunctions);
+end
+
+function setupOnce(testCase)
+addpath(fileparts(fileparts(mfilename("fullpath"))));
+testCase.TestData.sys = lsg.loadSites();
+end
+
+function fig = newFigure(testCase, position)
+fig = figure(Visible="off", Position=position);
+addTeardown(testCase, @close, fig);
+end
+
+% ------------------------------------------------------------ helpers ----
+
+function n = coveredPoints(ax)
+% Number of points of curves, markers and reference lines of 2D axes ax
+% that lie under its legend or under one of its text labels. Lines are
+% sampled between vertices, so a box between two vertices is caught.
+% Comparison in pixels, relative to the axes.
+pos = getpixelposition(ax, true);
+toPixels = @(x, y) [(x - ax.XLim(1)) / diff(ax.XLim) * pos(3), ...
+                    (y - ax.YLim(1)) / diff(ax.YLim) * pos(4)];
+P = zeros(0, 2);
+t = linspace(0, 1, 25).';
+for h = findall(ax, "Type", "line").'
+    [x, y] = deal(h.XData(:).', h.YData(:).');
+    P = [P; toPixels(x(:), y(:))]; %#ok<AGROW>
+    if numel(x) > 1                   % diff of a scalar is 0x0, not 1x0
+        P = [P; toPixels(reshape(x(1:end-1) + t .* diff(x), [], 1), ...
+                         reshape(y(1:end-1) + t .* diff(y), [], 1))]; %#ok<AGROW>
+    end
+end
+for h = findall(ax, "Type", "scatter").'
+    P = [P; toPixels(h.XData(:), h.YData(:))]; %#ok<AGROW>
+end
+for h = findall(ax, "Type", "constantline").'
+    s = linspace(0, 1, 200).';
+    if h.InterceptAxis == "y"
+        P = [P; toPixels(ax.XLim(1) + s * diff(ax.XLim), h.Value + 0*s)]; %#ok<AGROW>
+    else
+        P = [P; toPixels(h.Value + 0*s, ax.YLim(1) + s * diff(ax.YLim))]; %#ok<AGROW>
+    end
+end
+
+boxes = zeros(0, 4);
+if ~isempty(ax.Legend)
+    boxes = getpixelposition(ax.Legend, true) - [pos(1:2) 0 0];
+end
+for h = findall(ax, "Type", "text").'
+    if strlength(string(h.String)) > 0 && h.Parent == ax
+        units = h.Units;
+        h.Units = "pixels";
+        boxes = [boxes; h.Extent]; %#ok<AGROW>
+        h.Units = units;
+    end
+end
+n = 0;
+for b = boxes.'
+    n = n + nnz(P(:, 1) > b(1) & P(:, 1) < b(1) + b(3) & P(:, 2) > b(2) & P(:, 2) < b(2) + b(4));
+end
+end
+
+function drawAll(sys, fig)
+% Every figure of the library, each in its own tile of fig.
+t = tiledlayout(fig, 3, 3);
+if exist("plotAngleArc3d", "file") == 2
+    lsg.plotGlobe(sys, "Kourou", deg2rad(30), Axes=nexttile(t));
+end
+lsg.plotGlobe(sys, "Kourou", deg2rad(0:45:315), Axes=nexttile(t));
+lsg.plotAzimuthCurves(sys, Axes=nexttile(t));
+lsg.plotReachMap(sys, Axes=nexttile(t));
+lsg.plotRangeSafety(sys, Axes=nexttile(t));
+lsg.plotPlaneChange(sys, Axes=nexttile(t));
+lsg.plotRotationGain(sys, Parent=uipanel(fig));
+lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), ...
+    Parent=uipanel(fig));
+drawnow;
+end
+
+% -------------------------------------------------------------- tests ----
+
+function testLegendsAndLabelsLeaveDataVisible(testCase)
+% No legend or text label lies over a curve, marker or reference line.
+% Checked at the sizes of the notebook figures.
+sys = testCase.TestData.sys;
+fig = newFigure(testCase, [0 0 640 480]);
+ax = lsg.plotAzimuthCurves(sys, Axes=axes(fig));
+drawnow;
+verifyEqual(testCase, coveredPoints(ax), 0, "plotAzimuthCurves");
+
+fig = newFigure(testCase, [0 0 640 600]);
+ax = lsg.plotReachMap(sys, Axes=axes(fig));
+drawnow;
+verifyEqual(testCase, coveredPoints(ax), 0, "plotReachMap");
+
+fig = newFigure(testCase, [0 0 1200 400]);
+ax = lsg.plotRotationGain(sys, Parent=fig);
+drawnow;
+for k = 1:3
+    verifyEqual(testCase, coveredPoints(ax(k)), 0, "plotRotationGain, panel " + k);
+end
+
+fig = newFigure(testCase, [0 0 760 520]);
+ax = lsg.plotRangeSafety(sys, Axes=axes(fig));
+drawnow;
+verifyEqual(testCase, coveredPoints(ax), 0, "plotRangeSafety");
+
+fig = newFigure(testCase, [0 0 640 460]);
+ax = lsg.plotPlaneChange(sys, Axes=axes(fig));
+drawnow;
+verifyEqual(testCase, coveredPoints(ax), 0, "plotPlaneChange");
+
+fig = newFigure(testCase, [0 0 1000 420]);
+ax = lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), Parent=fig);
+drawnow;
+for k = 1:2
+    verifyEqual(testCase, coveredPoints(ax(k)), 0, "plotLaunchWindows, panel " + k);
+end
+end
+
+function testPlotsKeepGraphicsDefaults(testCase)
+fig = newFigure(testCase, [0 0 1600 900]);
+before = get(groot, "default");
+drawAll(testCase.TestData.sys, fig);
+verifyEqual(testCase, get(groot, "default"), before, "Global graphics defaults were changed.");
+end
+
+function testPlotsUseLatex(testCase)
+% Every text, legend, tick label and colorbar of every figure is set in
+% LaTeX by the library itself, whatever the session's defaults.
+names = "default" + ["Text" "AxesTickLabel" "Legend" "ColorbarTickLabel"] + "Interpreter";
+for n = names
+    set(groot, n, "tex");
+    addTeardown(testCase, @set, groot, n, "remove");
+end
+fig = newFigure(testCase, [0 0 1600 900]);
+verifyWarningFree(testCase, @() drawAll(testCase.TestData.sys, fig));
+texts = findall(fig, "Type", "text", "-function", @(h) strlength(join(string(h.String), "")) > 0);
+verifyNotEmpty(testCase, texts);
+verifyEqual(testCase, unique(string(get(texts, "Interpreter"))), "latex", "text");
+verifyEqual(testCase, unique(string(get(findall(fig, "Type", "legend"), "Interpreter"))), "latex", "legend");
+verifyEqual(testCase, unique(string(get(findall(fig, "Type", "axes", "Visible", "on"), ...
+    "TickLabelInterpreter"))), "latex", "tick labels");
+verifyEqual(testCase, string(findall(fig, "Type", "colorbar").TickLabelInterpreter), "latex", "colorbar");
+end
+
+function testGlobeHighestPoints(testCase)
+% Several azimuths: one triangle per great circle, at its point farthest
+% from the equator on the site's side, |latitude| min(i, 180 deg - i),
+% never closer to the equator than the site; the due-East triangle at the
+% site. Each triangle is drawn in front of its point, on the line of
+% sight. A northern and a southern site.
+sys = testCase.TestData.sys;
+az  = deg2rad(0:15:345);                           % 12 great circles
+for name = ["Baikonur" "Woomera"]
+    lat = sys.sites{name, "lat"};
+    ax  = lsg.plotGlobe(sys, name, az, Axes=axes(newFigure(testCase, [0 0 600 500]))); %#ok<LAXES>
+    c   = (ax.CameraPosition - ax.CameraTarget).' / norm(ax.CameraPosition - ax.CameraTarget);
+    m   = findall(ax, "Tag", "polemost");
+    m   = [m.XData; m.YData; m.ZData];
+    verifyEqual(testCase, width(m), 12, name);
+    % The point drawn: where the line of sight through the marker meets
+    % the traces' sphere (radius 1.004), on the camera's side.
+    b = c.' * m;
+    p = m - (b - sqrt(b.^2 - vecnorm(m).^2 + 1.004^2)) .* c;
+    latDots = asin(p(3, :) / 1.004);
+    own = sign(lat) * cos(az) > 1e-12 | abs(az - pi/2) < 1e-12;   % toward the pole, and due East
+    inc = lsg.inclination(lat, az(own));
+    verifyEqual(testCase, sort(latDots), sort(sign(lat) * min(inc, pi - inc)), "AbsTol", 1e-9, name);
+    verifyGreaterThanOrEqual(testCase, abs(latDots), abs(lat) - 1e-9, name);
+end
+end
+
+function testGlobeMarkersAndScale(testCase)
+% Several azimuths: markers in front of the whole globe (none cut by its
+% rim), translucent traces with one arrowhead each, a hollow triangle in
+% the legend, and a color scale over the site's inclinations.
+sys = testCase.TestData.sys;
+az  = deg2rad(0:15:345);
+ax  = lsg.plotGlobe(sys, "Kourou", az, Axes=axes(newFigure(testCase, [0 0 600 500])));
+c   = (ax.CameraPosition - ax.CameraTarget).' / norm(ax.CameraPosition - ax.CameraTarget);
+for tag = ["polemost" "site"]
+    m = findall(ax, "Tag", tag);
+    verifyGreaterThan(testCase, c.' * [m.XData; m.YData; m.ZData], 1, tag);
+end
+verifyLessThan(testCase, [findall(ax, "Tag", "trace").EdgeAlpha], 1);
+verifyEqual(testCase, height(findall(ax, "Tag", "arrowheads").Faces), numel(az));
+key = findall(ax.Legend.PlotChildren, "flat", "Marker", "^");
+verifyEqual(testCase, key.MarkerFaceColor, 'none');
+lat = rad2deg(abs(sys.sites{"Kourou", "lat"}));
+verifyEqual(testCase, clim(ax), [lat, 180 - lat], AbsTol=1e-9);
+end
+
+function testGlobeOneAzimuth(testCase)
+assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+sys = testCase.TestData.sys;
+ax  = lsg.plotGlobe(sys, "Cape Canaveral", deg2rad(45), Axes=axes(newFigure(testCase, [0 0 600 500])));
+labels = string(get(findall(ax, "Type", "text"), "String"));
+verifyTrue(testCase, all(ismember(["Cape Canaveral" "$i$" "$\phi$" "$\mathrm{Az}$"], labels)));
+
+% Zero angles draw no arc and raise no warning: a site on the equator
+% (phi = 0) launching due North (Az = 0), due East and due West (i = 0, pi).
+s.name = "Test";  s.earth = sys.earth;
+s.sites = struct("name", "Equator", "lat", 0, "lon", 0, "azMin", NaN, "azMax", NaN);
+for az = [0 pi/2 3*pi/2]
+    fig = newFigure(testCase, [0 0 600 500]);
+    verifyWarningFree(testCase, @() lsg.plotGlobe(s, "Equator", az, Axes=axes(fig))); %#ok<LAXES>
+end
+
+% Right angles are drawn as arcs, not as squares (a square is the only
+% 3-point line plotAngleArc3d draws): i = 90 deg (due North) and Az = 90.
+for az = [0 pi/2]
+    ax2 = lsg.plotGlobe(sys, "Cape Canaveral", az, Axes=axes(newFigure(testCase, [0 0 600 500]))); %#ok<LAXES>
+    lines = findall(ax2, "Type", "line");
+    verifyFalse(testCase, any(arrayfun(@(l) numel(l.XData) == 3, lines)), ...
+        sprintf("A right-angle square was drawn at Az = %g deg.", rad2deg(az)));
+end
+
+% The view looks along the line of nodes, which is normal to the orbit
+% normal h (and to z, being horizontal).
+lat = sys.sites{"Cape Canaveral", "lat"};
+lon = sys.sites{"Cape Canaveral", "lon"};
+[E, N, U] = lsg.topocentricFrame(lat, lon);
+h = cross(U, sin(pi/4) * E + cos(pi/4) * N);
+[azView, ~] = view(ax);
+horizontal = [sind(azView); -cosd(azView); 0];      % horizontal part of the view direction
+verifyEqual(testCase, horizontal.' * h, 0, AbsTol=1e-9);
+end
+
+function testReachMapSegments(testCase)
+% Each site's segments span exactly the intervals of lsg.inclinationRange.
+sys = testCase.TestData.sys;
+ax  = lsg.plotReachMap(sys, "Vandenberg", Axes=axes(newFigure(testCase, [0 0 640 600])));
+r   = lsg.inclinationRange(sys, "Vandenberg");
+r   = rad2deg(r{1, ["incMin" "incMax" "incMinSafe" "incMaxSafe"]});
+x   = rad2deg(abs(sys.sites{"Vandenberg", "lat"}));
+segments = findall(ax, "Type", "line", "XData", [x x]);
+ends = sort(cell2mat(get(segments, "YData")), 2);
+verifyEqual(testCase, sortrows(ends), sortrows([r(1:2); r(3:4)]), AbsTol=1e-9);
+end
+
+function testRangeSafetyTracks(testCase)
+% Each track starts at its site, climbs to |latitude| min(i, 180 deg - i)
+% and, after one revolution, is back at the site's latitude, West of it by
+% the Earth's rotation during one period.
+sys = testCase.TestData.sys;
+names = ["Cape Canaveral" "Vandenberg"];
+ax  = lsg.plotRangeSafety(sys, names, Axes=axes(newFigure(testCase, [0 0 760 520])));
+e   = sys.earth;
+T   = 2*pi / sqrt(e.mu / (e.radius + 200)^3);
+tracks = findall(ax, "Tag", "track");
+verifyNumElements(testCase, tracks, 4);
+for name = names
+    s = sys.sites(name, :);
+    for az = [s.azMin s.azMax]
+        inc = lsg.inclination(s.lat, az);
+        label = sprintf("$\\mathrm{Az} = %.0f^\\circ$: $i = %.1f^\\circ$", rad2deg(az), rad2deg(inc));
+        h = findall(tracks, "flat", "DisplayName", label);
+        verifyNumElements(testCase, h, 1, label);
+        [x, y] = deal(h.XData(~isnan(h.XData)), h.YData(~isnan(h.YData)));
+        verifyEqual(testCase, [x(1) y(1)], rad2deg([s.lon s.lat]), "AbsTol", 1e-9, label);
+        verifyEqual(testCase, max(abs(y)), rad2deg(min(inc, pi - inc)), "AbsTol", 0.05, label);
+        drift = mod(x(end) - x(1) + 180, 360) - 180;
+        verifyEqual(testCase, [drift y(end)], [-rad2deg(e.omega * T), rad2deg(s.lat)], "AbsTol", 1e-9, label);
+    end
+end
+end
+
+function testPlaneChangeCurves(testCase)
+% At every angle: combined burn < burn of its own at apogee < parking
+% orbit. Small angles: the combined burn costs to second order,
+% va vGEO dInc^2 / (2 (vGEO - va)).
+sys = testCase.TestData.sys;
+ax  = lsg.plotPlaneChange(sys, Axes=axes(newFigure(testCase, [0 0 640 460])));
+y = @(word) findall(ax, "Type", "line", "-regexp", "DisplayName", word).YData;
+[leo, alone, combined] = deal(y("^circular"), y("alone$"), y("circularization"));
+verifyTrue(testCase, all(combined(2:end) < alone(2:end) & alone(2:end) < leo(2:end)));
+x  = deg2rad(findall(ax, "Type", "line", "DisplayName", "GTO apogee, alone").XData);
+e  = sys.earth;
+[rp, rGeo] = deal(e.radius + 200, (e.mu / e.omega^2)^(1/3));
+va = sqrt(2 * e.mu * rp / (rGeo * (rGeo + rp)));
+vGeo = sqrt(e.mu / rGeo);
+verifyEqual(testCase, combined(2) / (va * vGeo * x(2)^2 / (2 * (vGeo - va))), 1, RelTol=1e-3);
+end
+
+function testLaunchWindowsFigure(testCase)
+% (a) the dots are the windows of lsg.launchWindows, on the site's
+% right-ascension line; (b) the site's dot is their spacing.
+sys = testCase.TestData.sys;
+[inc, raan, day] = deal(deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13));
+ax = lsg.plotLaunchWindows(sys, "Baikonur", inc, raan, day, Parent=newFigure(testCase, [0 0 1000 420]));
+w  = lsg.launchWindows(sys, "Baikonur", inc, raan, day);
+dots = findall(ax(1), "Type", "line", "Marker", "o");
+x  = sort(cellfun(@double, get(dots, "XData")));
+verifyEqual(testCase, x, sort(hours(w.time - day)), AbsTol=1e-9);
+% launchWindows turns the Earth at sys.earth.omega (WGS-84, 7.292115e-5
+% rad/s); Vallado's sidereal-time polynomial runs at 7.2921158553e-5.
+% After a few hours the two differ by ~1e-5 deg, a few milliseconds.
+ra = mod(lsg.siderealTime(w.time) + sys.sites{"Baikonur", "lon"}, 2*pi);
+yDots = cellfun(@double, get(dots, "YData"));
+verifyEqual(testCase, sort(yDots), sort(rad2deg(ra)), AbsTol=1e-4);
+
+dot = findall(ax(2), "Type", "line", "DisplayName", "Baikonur ($46.0^\circ$)");
+tAsc  = w.time(w.pass == "ascending");
+tDesc = w.time(w.pass == "descending");
+verifyEqual(testCase, dot.YData, hours(tDesc(1) - tAsc(1)), AbsTol=1e-6);
+end
+
+function testAnimation(testCase)
+assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+file = tempname + ".gif";
+addTeardown(testCase, @delete, file);
+figures = numel(findall(groot, "Type", "figure"));
+lsg.animateAzimuth(testCase.TestData.sys, "Kourou", file, Azimuths=deg2rad([30 90 200]), ...
+    Size=[500 260], DelayTime=0.2);
+info = imfinfo(file);
+verifyNumElements(testCase, info, 3);
+verifyEqual(testCase, double([info(1).Width info(1).Height]), [500 260]);
+verifyEqual(testCase, [info.DelayTime], [20 20 20]);       % hundredths of a second
+verifyNumElements(testCase, findall(groot, "Type", "figure"), figures, ...
+    "The animation must close its figure.");
+end
+
+function testGlobeView(testCase)
+% The View option sets the camera.
+assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+sys = testCase.TestData.sys;
+for az = {deg2rad(40), deg2rad(0:60:300)}               % one azimuth, several
+    ax = lsg.plotGlobe(sys, "Kourou", az{1}, Axes=axes(newFigure(testCase, [0 0 600 500])), View=[25 35]); %#ok<LAXES>
+    [a, el] = view(ax);
+    verifyEqual(testCase, [a el], [25 35], AbsTol=1e-9);
+end
+end
+
+function testGlobeCentralAngles(testCase)
+% One azimuth: translucent globe; dotted radii from the center bound phi
+% (to the site and to the equator on its meridian) and i (along z and h);
+% no coastline point on the far side. Several azimuths: opaque globe.
+assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+sys = testCase.TestData.sys;
+[lat, lon] = deal(sys.sites{"Cape Canaveral", "lat"}, sys.sites{"Cape Canaveral", "lon"});
+[E, N, U] = lsg.topocentricFrame(lat, lon);
+h  = cross(U, sin(pi/4) * E + cos(pi/4) * N);
+ax = lsg.plotGlobe(sys, "Cape Canaveral", deg2rad(45), Axes=axes(newFigure(testCase, [0 0 600 500])));
+verifyLessThan(testCase, findall(ax, "Type", "surface").FaceAlpha, 1);
+
+radii = findall(ax, "Type", "line", "LineStyle", ":", "-function", @(l) numel(l.XData) == 2);
+ends  = cell2mat(arrayfun(@(l) [l.XData(2) l.YData(2) l.ZData(2)], radii, UniformOutput=false));
+starts = cell2mat(arrayfun(@(l) [l.XData(1) l.YData(1) l.ZData(1)], radii, UniformOutput=false));
+verifyEqual(testCase, starts, zeros(4, 3));
+expected = [cos(lon) sin(lon) 0; U.'; 0 0 1; h.'];
+verifyEqual(testCase, sortrows(round(ends, 12)), sortrows(round(expected, 12)), AbsTol=1e-12);
+
+coast = findall(ax, "Tag", "coastline");
+toCamera = (ax.CameraPosition - ax.CameraTarget).' / norm(ax.CameraPosition - ax.CameraTarget);
+p = [coast.XData; coast.YData; coast.ZData].';
+verifyGreaterThanOrEqual(testCase, p(~any(isnan(p), 2), :) * toCamera, 0);
+
+ax = lsg.plotGlobe(sys, "Cape Canaveral", deg2rad(0:45:315), Axes=axes(newFigure(testCase, [0 0 600 500])));
+verifyEqual(testCase, findall(ax, "Type", "surface").FaceAlpha, 1);
+end

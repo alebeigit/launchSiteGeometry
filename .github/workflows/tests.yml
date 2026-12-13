@@ -1,0 +1,34 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: MATLAB ${{ matrix.release }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest supported release and the newest one.
+        release: [R2022a, latest]
+    steps:
+      - uses: actions/checkout@v7
+
+      # The angle arcs of lsg.plotGlobe and lsg.animateAzimuth (see README.md).
+      - uses: actions/checkout@v7
+        with:
+          repository: alebeigit/plotAngleArc3d
+          path: plotAngleArc3d
+
+      - uses: matlab-actions/setup-matlab@v3
+        with:
+          release: ${{ matrix.release }}
+
+      - uses: matlab-actions/run-tests@v3
+        with:
+          source-folder: plotAngleArc3d
+          select-by-folder: tests
