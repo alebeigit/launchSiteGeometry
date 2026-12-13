@@ -10,7 +10,7 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 
 **Launch from Cape Canaveral at azimuth 45°.** The trace of the orbit plane, the site's East–North–Up frame, and the three angles: azimuth Az at the site, latitude φ and inclination i at the Earth's center. The view looks along the line of nodes, where i appears in nearly true size.
 
-![Translucent globe with the orbit plane through Cape Canaveral, the site's frame, the launch direction, and the angles Az, phi and i](images/globe_cape_canaveral.png)
+<img src="images/globe_cape_canaveral.png" width="400" alt="Translucent globe with the orbit plane through Cape Canaveral, the site's frame, the launch direction, and the angles Az, phi and i">
 
 **The launch azimuth sweeps a full turn.** Left: the orbit plane, its normal ĥ, and the site's range-safety sector shaded in its horizontal plane (azimuths 32° to 111°). Right: the inclination, cos i = cos φ sin Az, smallest due East (i = φ) and largest due West (i = 180° − φ); shaded, the same sector, over which the curve is thick: the inclinations Cape Canaveral reaches within range safety, 28.5° to 62.3°.
 
@@ -145,6 +145,7 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   private/                  coastlines, sector test, shared figure style and site colors
 data/
   launch_sites.json         Earth constants and 22 launch sites with their sectors, with sources
+  coastlines.json           coastlines of the maps and globes (Natural Earth, public domain)
 tests/
   testKernels.m             identities and unit tests of the kernels and the loader (13 tests)
   testProducts.m            reachable inclinations, sidereal time, launch windows (6 tests)
@@ -215,6 +216,8 @@ sys.sites           table, one row per site: lat, lon, azMin, azMax [rad], note
 The sites and their range-safety sectors come from Vallado (2013), Table 6-2. A sector runs clockwise from `azMin` to `azMax`. The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
 
 A custom file or struct with the same fields can be passed to `lsg.loadSites`.
+
+`data/coastlines.json` holds the coastlines drawn on the maps and globes: Natural Earth's 1:110m coastline, public domain, in degrees rounded to 0.01°.
 
 ## Conventions
 
@@ -289,6 +292,7 @@ Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sid
 - **Prussing & Conway (1993).** J. E. Prussing, B. A. Conway, *Orbital Mechanics*, Oxford University Press, 1993. Sec. 6.6 (plane change).
 - **Tortora & Palli (2019).** P. Tortora, A. Palli, *Dispense di Fondamenti di Meccanica Orbitale*, Università di Bologna, 2019. Secs. 3.7–3.8.
 - **Karabeyoglu (2019).** A. Karabeyoglu, *AA284a Advanced Rocket Propulsion*, Lecture 7, Stanford University, 2019.
+- **Natural Earth.** 1:110m physical vectors, coastline, https://www.naturalearthdata.com/ (public domain). The coastlines of the figures.
 
 ## License
 

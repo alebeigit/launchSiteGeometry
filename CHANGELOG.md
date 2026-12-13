@@ -9,7 +9,7 @@ First public version.
 ### Added
 
 - `lsg` package: data loader (`loadSites`); kernels `topocentricFrame`, `inclination`, `launchAzimuth`, `siteInPlane`, `rotationGain`, `groundTrack`, `planeChangeDv`, `siderealTime`; products `inclinationRange`, `launchWindows`; plotting `plotGlobe`, `plotAzimuthCurves`, `plotReachMap`, `plotRotationGain`, `plotRangeSafety`, `plotLaunchWindows`, `plotPlaneChange`, and the animation `animateAzimuth`.
-- Data: the Earth constants and 22 launch sites with their range-safety sectors, from Vallado (2013), as a JSON file with its sources.
+- Data: the Earth constants and 22 launch sites with their range-safety sectors, from Vallado (2013), as a JSON file with its sources; the coastlines of the figures from Natural Earth (public domain).
 - Notebook `launchSiteGeometry.ipynb`: lecture notes that derive each equation and reproduce each figure and number with `lsg`.
 - Figures in one style: LaTeX text and one pastel palette.
 - Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
