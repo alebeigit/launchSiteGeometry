@@ -4,8 +4,8 @@ function tests = testPlots
 %
 %   results = runtests("tests")      % from the launchSiteGeometry folder
 %
-% The globe with one azimuth and the animation need plotAngleArc3d on the
-% path (https://github.com/alebeigit/plotAngleArc3d); without it the four
+% The globe with one azimuth and the animations need plotAngleArc3d on the
+% path (https://github.com/alebeigit/plotAngleArc3d); without it the five
 % tests that draw them are reported as incomplete.
 tests = functiontests(localfunctions);
 end
@@ -352,6 +352,30 @@ verifyEqual(testCase, double([info(1).Width info(1).Height]), [500 260]);
 verifyEqual(testCase, [info.DelayTime], [20 20 20]);       % hundredths of a second
 verifyNumElements(testCase, findall(groot, "Type", "figure"), figures, ...
     "The animation must close its figure.");
+end
+
+function testNormalAnimation(testCase)
+% Frames at the size asked; the figure closed; no warning for a site on
+% the equator (phi = 0, no angle to draw) without a sector, nor for a
+% southern site.
+assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+file = tempname + ".gif";
+addTeardown(testCase, @delete, file);
+figures = numel(findall(groot, "Type", "figure"));
+lsg.animateNormal(testCase.TestData.sys, "Kourou", file, Azimuths=deg2rad([30 90 200]), ...
+    Size=[500 420], DelayTime=0.2);
+info = imfinfo(file);
+verifyNumElements(testCase, info, 3);
+verifyEqual(testCase, double([info(1).Width info(1).Height]), [500 420]);
+verifyEqual(testCase, [info.DelayTime], [20 20 20]);
+verifyNumElements(testCase, findall(groot, "Type", "figure"), figures, ...
+    "The animation must close its figure.");
+s.name = "Test";  s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", "Equator", "lat", 0, "lon", 0, "azMin", NaN, "azMax", NaN);
+verifyWarningFree(testCase, @() lsg.animateNormal(s, "Equator", file, Azimuths=[0 pi/2], Size=[300 250]));
+% A southern site whose sector wraps through North.
+verifyWarningFree(testCase, @() lsg.animateNormal(testCase.TestData.sys, "Woomera", file, ...
+    Azimuths=[0 pi/2], Size=[300 250]));
 end
 
 function testGlobeView(testCase)

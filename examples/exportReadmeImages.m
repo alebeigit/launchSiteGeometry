@@ -1,8 +1,8 @@
 %% Export the images shown in README.md
-% Draws five figures and the animation and saves them to the images folder
-% of the repository, the figures at 200 dpi. Needs plotAngleArc3d on the
-% path (see README.md). Run from anywhere; the animation takes about two
-% minutes.
+% Draws five figures and two animations and saves them to the images
+% folder of the repository, the figures at 200 dpi. Needs plotAngleArc3d on
+% the path (see README.md). Run from anywhere; the animations take about
+% three minutes.
 
 root = fileparts(fileparts(mfilename("fullpath")));
 addpath(root);
@@ -36,6 +36,8 @@ saveImage(fig, imageFolder, "launch_windows_baikonur.png");
 
 lsg.animateAzimuth(sys, "Cape Canaveral", fullfile(imageFolder, "azimuth_sweep.gif"));
 fprintf("saved images/azimuth_sweep.gif\n");
+lsg.animateNormal(sys, "Cape Canaveral", fullfile(imageFolder, "normal_sweep.gif"));
+fprintf("saved images/normal_sweep.gif\n");
 
 function saveImage(fig, folder, name)
 % Save a figure to the images folder and close it.

@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The angle arcs of lsg.plotGlobe and lsg.animateAzimuth (see README.md).
+      # The angle arcs of lsg.plotGlobe, lsg.animateAzimuth and lsg.animateNormal (see README.md).
       - uses: actions/checkout@v7
         with:
           repository: alebeigit/plotAngleArc3d

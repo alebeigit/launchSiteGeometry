@@ -4,15 +4,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 
 - A cover for the README and the notebook, and its landscape layout for the repository's social preview, drawn by `examples/exportCover.m`.
+- `lsg.animateNormal`: the azimuth sweep seen from the side, where the orbit normal turns in the plane perpendicular to the site's radius and the bounds of the inclination appear as angles; in the README and as Animation 2 of the notes.
 
 ### Changed
 
 - The azimuth relative to the ground is called the Earth-fixed azimuth, Az_rel, throughout the notes, the README and the help texts.
 - The notes, the README and `lsg.inclinationRange` state that the range-safety sectors are applied to the inertial azimuth, as in Vallado (2013), Table 6-2.
 - Uniform wording: first-revolution ground tracks, the Earth's rotation, low orbit; the ISS abbreviation defined at its first use.
+- The Natural Earth reference gives its access date.
+- `lsg.animateAzimuth` keeps white and the flat areas of its frames in their exact colors: one palette for both animations, with the most frequent colors exact and each pixel on its nearest color. Its GIF in the README now shows the translucent globe of Figure 1.
+- The notes state what the first-order rotation gain is, the component of the site's velocity along the launch direction.
+
+### Removed
+
+- The reference to Karabeyoglu (2019), lecture slides.
 
 ### Fixed
 

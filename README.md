@@ -18,6 +18,10 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 
 ![Animation: the launch azimuth sweeps from 0 to 355 degrees at Cape Canaveral, with the orbit plane and the range-safety sector on the globe and the inclination against the azimuth](images/azimuth_sweep.gif)
 
+**The orbit normal, from the side.** The same sweep, seen from the West of the site. The normal ĥ = r̂ × v̂ is perpendicular to r̂ for every azimuth, so it turns in the plane through the Earth's center perpendicular to r̂ (the disc, seen nearly edge-on). That plane meets the site's meridian along N̂, at the angle |φ| from ẑ: ĥ never comes closer to ẑ than |φ| (due East) nor goes farther than 180° − |φ| (due West), the bounds of the inclination.
+
+![Animation: side view of the Earth from the West of Cape Canaveral; as the launch azimuth turns, the orbit normal turns in the plane through the Earth's center perpendicular to the site's radius, and its angle i from the Earth's axis stays between phi and 180 degrees minus phi](images/normal_sweep.gif)
+
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [The notebook](#the-notebook)
@@ -35,7 +39,7 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 ## Requirements
 
 - MATLAB R2022a or later (developed and tested on R2023a). No toolboxes.
-- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe` and `lsg.animateAzimuth`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Version 2.1.1 or later. Clone it beside this repository:
+- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe`, `lsg.animateAzimuth` and `lsg.animateNormal`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Version 2.1.1 or later. Clone it beside this repository:
 
 ```
 git clone https://github.com/alebeigit/plotAngleArc3d.git
@@ -144,14 +148,15 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   plotLaunchWindows.m       the windows of one day, and their spacing against latitude
   plotPlaneChange.m         cost of making the orbit equatorial, against site latitude
   animateAzimuth.m          animated GIF of a full turn of the launch azimuth
-  private/                  coastlines, sector test, shared figure style and site colors
+  animateNormal.m           animated GIF of the same turn, the orbit normal seen from the side
+  private/                  coastlines, sector test, shared figure style, site colors, arrows, GIF writing
 data/
   launch_sites.json         Earth constants and 22 launch sites with their sectors, with sources
   coastlines.json           coastlines of the maps and globes (Natural Earth, public domain)
 tests/
   testKernels.m             identities and unit tests of the kernels and the loader (13 tests)
   testProducts.m            reachable inclinations, sidereal time, launch windows (6 tests)
-  testPlots.m               the figures, their legends and labels, the animation (14 tests)
+  testPlots.m               the figures, their legends and labels, the animations (15 tests)
 examples/
   exportReadmeImages.m      saves the images of this README
   exportCover.m             saves the cover and the repository's social preview
@@ -174,7 +179,8 @@ kernels     topocentricFrame, inclination, launchAzimuth, siteInPlane, rotationG
 products    inclinationRange, launchWindows
             compose the kernels for named sites
 plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
-            plotRangeSafety, plotLaunchWindows, plotPlaneChange, animateAzimuth
+            plotRangeSafety, plotLaunchWindows, plotPlaneChange, animateAzimuth,
+            animateNormal
             draw the products in one style (LaTeX text, one palette);
             change no global graphics default
 ```
@@ -202,6 +208,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.plotLaunchWindows(sys, site, inc, raan, day, Sites=, Parent=)` | as `launchWindows` | two axes |
 | `lsg.plotPlaneChange(sys, names, Altitude=, Axes=)` | sites | axes |
 | `lsg.animateAzimuth(sys, site, file, Azimuths=, View=, Size=, DelayTime=)` | one site, a GIF file | file name |
+| `lsg.animateNormal(sys, site, file, Azimuths=, View=, Size=, DelayTime=)` | one site, a GIF file | file name |
 
 `sys` can always be a loaded system, a file name or a struct. Sites are named as in the data file (`sys.sites.Properties.RowNames`).
 
@@ -254,13 +261,13 @@ From the repository folder, with plotAngleArc3d on the path:
 results = runtests("tests")
 ```
 
-33 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the four tests that need it (the globe with one azimuth, and the animation) are skipped, marked incomplete, and the other 29 pass.
+34 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the five tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 29 pass.
 
 | File | What is checked |
 |---|---|
 | `testKernels.m` | (R) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (R); (I) inverts (R) and its limits; (N) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (P) against velocity vectors; the frame and the data loader |
 | `testProducts.m` | the reachable inclinations against dense sampling of the sector, for every sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it |
-| `testPlots.m` | no legend or label covers a curve, marker or reference line; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, plane-change curves and window dots equal the kernels; the animation writes its frames at the size asked |
+| `testPlots.m` | no legend or label covers a curve, marker or reference line; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, plane-change curves and window dots equal the kernels; the animations write their frames at the size asked |
 
 Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sidereal time), and in the notebook: Curtis (2005), Example 6.10 (launch azimuths), and Vallado (2013), Examples 6-4 and 6-7 (plane changes). The library was also checked against Curtis (2005), Problem 6.30, and the inclinations printed in Vallado (2013), Table 6-2; those checks are not part of this repository.
 
@@ -294,8 +301,7 @@ Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sid
 - **Bate, Mueller & White (1971).** R. R. Bate, D. D. Mueller, J. E. White, *Fundamentals of Astrodynamics*, Dover, 1971. Sec. 2.15.
 - **Prussing & Conway (1993).** J. E. Prussing, B. A. Conway, *Orbital Mechanics*, Oxford University Press, 1993. Sec. 6.6 (plane change).
 - **Tortora & Palli (2019).** P. Tortora, A. Palli, *Dispense di Fondamenti di Meccanica Orbitale*, Università di Bologna, 2019. Secs. 3.7–3.8.
-- **Karabeyoglu (2019).** A. Karabeyoglu, *AA284a Advanced Rocket Propulsion*, Lecture 7, Stanford University, 2019.
-- **Natural Earth.** 1:110m physical vectors, coastline, https://www.naturalearthdata.com/ (public domain). The coastlines of the figures.
+- **Natural Earth.** 1:110m physical vectors, coastline, https://www.naturalearthdata.com/ (public domain; accessed 2026-12-13). The coastlines of the figures.
 
 ## License
 

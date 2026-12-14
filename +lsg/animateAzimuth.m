@@ -37,9 +37,9 @@ function file = animateAzimuth(sys, site, file, opts)
 % 180 deg - Az give the same plane tilt; due North and South give i = 90.
 %
 % Each frame is drawn at twice its size and averaged down, which smooths
-% the edges; one palette of 256 colors, white and 255 taken from the
-% other pixels of a sample of frames, serves every frame, so that flat
-% areas do not flicker.
+% the edges; one palette of 256 colors, taken from a sample of frames,
+% serves every frame, with white and the flat areas in their exact
+% colors, so that they do not flicker.
 %
 % DEPENDENCY
 %   plotAngleArc3d on the MATLAB path, as for lsg.plotGlobe.
@@ -66,9 +66,7 @@ if any(isnan(opts.View))
 end
 
 % The layout is that of a figure 1.5 times smaller than the frames.
-pos = round(opts.Size / 1.5);
-dpi = ceil(2 * 96 * max(opts.Size ./ pos));        % twice the frame size
-fig = figure(Visible="off", Position=[0 0 pos], Color="w");
+fig = figure(Visible="off", Position=[0 0 round(opts.Size / 1.5)], Color="w");
 cleanup = onCleanup(@() close(fig));
 % Axes placed by hand: in a tiled layout the globe would shrink with the
 % labels and the legend of the right panel.
@@ -115,26 +113,11 @@ if ~isnan(s.azMin)
     wedge = [U wedge];
 end
 
-% Palette: white, for the background, and 255 colors from the other
-% pixels of a sample of frames; then every frame.
-sample = opts.Azimuths(1:ceil(end/8):end);
-px = reshape(cell2mat(arrayfun(@drawFrame, sample, UniformOutput=false).'), [], 1, 3);
-px = px(any(px < 255, 3), 1, :);
-[~, map] = rgb2ind(px, 255, "nodither");
-map = [map; 1 1 1];
-% One call writes every frame: appending frame by frame, imwrite maps the
-% colors to the palette again, and white falls on a nearby entry.
-frames = zeros([flip(opts.Size) 1 numel(opts.Azimuths)], "uint8");
-for k = 1:numel(opts.Azimuths)
-    rgb = drawFrame(opts.Azimuths(k));
-    img = rgb2ind(rgb, map, "nodither");
-    img(all(rgb == 255, 3)) = height(map) - 1;      % white exactly (rgb2ind bins colors)
-    frames(:, :, 1, k) = img;
-end
-imwrite(frames, map, file, "gif", LoopCount=Inf, DelayTime=opts.DelayTime);
+writeGif(file, @drawFrame, numel(opts.Azimuths), opts.Size, opts.DelayTime);
 
-    function img = drawFrame(a)
-        % The frame for azimuth a, as an RGB image of opts.Size.
+    function img = drawFrame(k)
+        % Frame k, as an RGB image of opts.Size.
+        a = opts.Azimuths(k);
         incA = lsg.inclination(s.lat, a);
         cla(axG);
         lsg.plotGlobe(sys, site, a, Axes=axG, View=opts.View);
@@ -152,10 +135,6 @@ imwrite(frames, map, file, "gif", LoopCount=Inf, DelayTime=opts.DelayTime);
         set(dot, XData=deg(mod(a, 2*pi)), YData=deg(incA));
         title(axC, sprintf("%s, $\\phi = %.1f^\\circ$: \\quad $\\mathrm{Az} = %.0f^\\circ$, \\ $i = %.1f^\\circ$", ...
             site, deg(s.lat), deg(mod(a, 2*pi)), deg(incA)), st.text{:}, Color=st.ink, FontWeight="normal");
-        img = print(fig, "-RGBImage", "-r" + dpi);
-        % Average 2-by-2 blocks of pixels, then trim to the frame size.
-        img = double(img(1:2*opts.Size(2), 1:2*opts.Size(1), :));
-        img = uint8((img(1:2:end, 1:2:end, :) + img(2:2:end, 1:2:end, :) + ...
-                     img(1:2:end, 2:2:end, :) + img(2:2:end, 2:2:end, :)) / 4);
+        img = frameImage(fig, opts.Size);
     end
 end
