@@ -25,7 +25,10 @@ function r = inclinationRange(sys, names)
 % directions need checking.
 %
 % A sector runs clockwise from azMin to azMax. azMax = azMin + 2*pi (e.g.
-% 0 to 360 deg) is the full circle.
+% 0 to 360 deg) is the full circle. A sector limits the Earth-fixed
+% azimuth, the direction flown over the ground; as in Vallado's table, it is
+% applied here to the inertial azimuth, which differs by a few degrees
+% (lsg.rotationGain).
 %
 % SOURCE
 %   Vallado (2013), Table 6-2 and its caption ("Don't forget to evaluate

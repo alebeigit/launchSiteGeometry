@@ -140,7 +140,7 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   plotAzimuthCurves.m       inclination against launch azimuth, one curve per site
   plotReachMap.m            which inclinations each site reaches
   plotRotationGain.m        speed gained from the Earth's rotation, and azimuth shift
-  plotRangeSafety.m         range-safety sectors and first-orbit ground tracks on a world map
+  plotRangeSafety.m         range-safety sectors and first-revolution ground tracks on a world map
   plotLaunchWindows.m       the windows of one day, and their spacing against latitude
   plotPlaneChange.m         cost of making the orbit equatorial, against site latitude
   animateAzimuth.m          animated GIF of a full turn of the launch azimuth
@@ -216,7 +216,7 @@ sys.earth.omega     7.292115e-5 rad/s      rotation rate
 sys.sites           table, one row per site: lat, lon, azMin, azMax [rad], note
 ```
 
-The sites and their range-safety sectors come from Vallado (2013), Table 6-2. A sector runs clockwise from `azMin` to `azMax`. The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
+The sites and their range-safety sectors come from Vallado (2013), Table 6-2. A sector runs clockwise from `azMin` to `azMax`. It limits the Earth-fixed azimuth, the direction flown over the ground; as Vallado does to compute the inclination limits of his table, the library applies it to the inertial azimuth, which differs by a few degrees. The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
 
 A custom file or struct with the same fields can be passed to `lsg.loadSites`.
 
@@ -276,7 +276,7 @@ Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sid
 
 ![Map of site latitude against inclination, with the reachable wedge, lines of constant azimuth, six launch sites and reference orbits](images/reach_map.png)
 
-**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of one revolution at 200 km for each end of each sector. Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
+**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of the first revolution at 200 km for each end of each sector. Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
 
 ![World map with the range-safety sectors of Cape Canaveral and Vandenberg and the first-revolution ground tracks at the ends of each sector](images/range_safety.png)
 

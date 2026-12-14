@@ -30,7 +30,7 @@ function ax = plotRotationGain(sys, names, opts)
 %       azimuth, northward for northeast launches.
 %
 % SOURCE
-%   Vallado (2013), Eqs. (6-14)-(6-15), pp. 338-339; Larson & Wertz
+%   Vallado (2013), Eqs. (6-14)-(6-15), p. 339; Larson & Wertz
 %   (1999), Eq. (6-42c), p. 154.
 %
 % EXAMPLE

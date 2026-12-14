@@ -14,7 +14,7 @@ function theta = siderealTime(t)
 % The right ascension of a site at longitude lon is theta + lon.
 %
 % UTC is used in place of UT1. They differ by less than 0.9 s, that is
-% less than 0.004 deg of Earth rotation.
+% less than 0.004 deg of the Earth's rotation.
 %
 % IMPLEMENTATION NOTE
 %   T_UT1 = (JD - 2451545.0)/36525 is computed as the number of days since

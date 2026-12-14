@@ -1,5 +1,5 @@
 function ax = plotRangeSafety(sys, names, opts)
-%PLOTRANGESAFETY Range-safety sectors and first-orbit ground tracks on a world map.
+%PLOTRANGESAFETY Range-safety sectors and first-revolution ground tracks on a world map.
 %
 %   ax = lsg.plotRangeSafety(sys)
 %   ax = lsg.plotRangeSafety(sys, names, Altitude=..., Axes=...)
@@ -14,7 +14,7 @@ function ax = plotRangeSafety(sys, names, opts)
 % WHAT IS DRAWN
 %   wedges   each site's range-safety sector: the launch azimuths allowed
 %            over the sea, drawn out to 15 deg of arc from the site
-%   tracks   the ground track of one revolution for each end of the
+%   tracks   the ground track of the first revolution for each end of the
 %            sector (solid: azMin, dashed: azMax), on the rotating Earth;
 %            the legend gives the inclination of each, lsg.inclination
 %

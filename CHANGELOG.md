@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - A cover for the README and the notebook, and its landscape layout for the repository's social preview, drawn by `examples/exportCover.m`.
 
+### Changed
+
+- The azimuth relative to the ground is called the Earth-fixed azimuth, Az_rel, throughout the notes, the README and the help texts.
+- The notes, the README and `lsg.inclinationRange` state that the range-safety sectors are applied to the inertial azimuth, as in Vallado (2013), Table 6-2.
+- Uniform wording: first-revolution ground tracks, the Earth's rotation, low orbit; the ISS abbreviation defined at its first use.
+
+### Fixed
+
+- The notes credited Vallado (2013), Eqs. (6-14)–(6-15), with the azimuth correction; they give the site's velocity, and the correction is from Larson & Wertz (1999), Eq. (6-42c).
+
 ## [1.0.0] - 2026-12-13
 
 First public version.
