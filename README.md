@@ -4,6 +4,8 @@
 [![MATLAB](https://img.shields.io/badge/MATLAB-R2022a%2B-blue.svg)](#requirements)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
 
+<p align="center"><img src="images/cover.png" width="480" alt="Cover: Launch Site Geometry, the globe with the orbit plane through Cape Canaveral, the relation cos i = cos phi sin Az, and the contents of these notes"></p>
+
 The geometry of launching into orbit from a site on the Earth, in MATLAB. The `lsg` package relates the latitude of a launch site, the launch azimuth and the inclination of the orbit, and builds on that relation: which orbits each site reaches directly and within its range-safety sector, the speed gained from the Earth's rotation, the ground track of the first revolution, the daily launch windows into a given orbit plane, and the cost of a plane change when the site cannot reach the orbit directly.
 
 The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of lecture notes on the subject. It derives each equation, discusses each figure, and shows the `lsg` call that reproduces it.
@@ -152,7 +154,8 @@ tests/
   testPlots.m               the figures, their legends and labels, the animation (14 tests)
 examples/
   exportReadmeImages.m      saves the images of this README
-images/                     the README images (made by examples/exportReadmeImages.m)
+  exportCover.m             saves the cover and the repository's social preview
+images/                     the README images (made by the two scripts in examples/)
 launchSiteGeometry.ipynb    lecture notes with every figure and number reproduced by lsg
 .github/workflows/
   tests.yml                 runs the tests on GitHub Actions
@@ -263,7 +266,7 @@ Published examples are reproduced in the tests, Vallado (2013), Example 3-5 (sid
 
 ## Figures
 
-[examples/exportReadmeImages.m](examples/exportReadmeImages.m) draws the images of this README. All figures are in the notebook.
+[examples/exportReadmeImages.m](examples/exportReadmeImages.m) draws the images of this README, and [examples/exportCover.m](examples/exportCover.m) its cover, in portrait and in the landscape layout of the repository's social preview. All figures are in the notebook.
 
 **Orbit planes through a site.** Kourou (left) and Baikonur (right), azimuths every 15°: half a revolution of each trace, colored by inclination over the site's interval |φ| ≤ i ≤ 180° − |φ|, with an arrowhead in the direction of motion. The traces at Az and Az + 180° make one great circle; its triangle marks its northernmost point, on the northbound trace, and is shared by the southbound one. Every triangle lies on or north of the site's parallel: no orbit through the site has i < |φ|.
 
