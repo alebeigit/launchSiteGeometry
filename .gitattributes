@@ -10,3 +10,6 @@
 *.mlx binary
 *.png binary
 *.gif binary
+
+# The notebook is the lecture notes: documentation, left out of GitHub's language statistics
+*.ipynb linguist-documentation
