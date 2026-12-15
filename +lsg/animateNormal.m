@@ -191,7 +191,7 @@ writeGif(file, @drawFrame, numel(opts.Azimuths), opts.Size, opts.DelayTime);
         end
         inFront(setdiff(ax.Children, static));
         heading.String = sprintf("%s, $\\phi = %.1f^\\circ$: \\quad $\\mathrm{Az} = %.0f^\\circ$, \\ $i = %.1f^\\circ$", ...
-            site, rad2deg(s.lat), rad2deg(mod(a, 2*pi)), rad2deg(inc));
+            texName(site), rad2deg(s.lat), rad2deg(mod(a, 2*pi)), rad2deg(inc));
         img = frameImage(fig, opts.Size);
     end
 

@@ -13,7 +13,7 @@ function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
 %           with a time zone is converted to UTC, and the day is its
 %           UTC day
 %   Sites   sites marked in panel (b), besides site (default: Kourou,
-%           Sriharikota, Cape Canaveral, Vandenberg, Baikonur, Plesetsk;
+%           Cape Canaveral, Vandenberg, Baikonur, Plesetsk;
 %           those of them in sys, or all its sites if none); those that
 %           never lie under the orbit are left out
 %   Parent  figure or panel to draw in (default: current figure)
@@ -29,8 +29,8 @@ function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
 %       crossings (dots) are the windows of lsg.launchWindows.
 %   (b) time from the ascending-pass window to the descending-pass window
 %       against the site latitude, for the same inclination: 12 sidereal
-%       hours on the equator, closing to 0 (or 24) as |lat| approaches the
-%       inclination, where the site touches the highest point of the
+%       hours on the equator, closing to 0 (or 24) as |lat| approaches
+%       min(inc, pi - inc), where the site touches the highest point of the
 %       track and the two windows merge into one (dotted lines).
 %
 % Windows depend on the longitude only through a shift of the clock;
@@ -50,7 +50,7 @@ arguments
     inc (1,1) double {mustBeInRange(inc, 0, 3.141592653589793)}   % pi (validators take literals)
     raan (1,1) double {mustBeReal}
     day (1,1) datetime
-    opts.Sites (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
+    opts.Sites (1,:) string = defaultSites(sys, ["Kourou" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Parent = gcf
 end
 
@@ -74,7 +74,7 @@ end
 h = linspace(0, 24, 1441);
 ra = deg(mod(lsg.siderealTime(day0 + hours(h)) + lon, 2*pi));
 ra([diff(ra) < 0, false]) = NaN;
-plot(ax(1), h, ra, "-", Color=st.ink, LineWidth=1, DisplayName="right ascension of " + site);
+plot(ax(1), h, ra, "-", Color=st.ink, LineWidth=1, DisplayName="right ascension of " + texName(site));
 [azAsc, azDesc, feasible] = lsg.launchAzimuth(lat, inc);
 passes = ["ascending" "descending"];
 colors = [st.accent; st.teal(4, :)];                % not the site colors of panel (b)
@@ -96,7 +96,7 @@ ylim(ax(1), [0 360]);  yticks(ax(1), 0:60:360);
 xlabel(ax(1), "time of day [h, UTC] on " + string(day0, "yyyy-MM-dd"), st.text{:}, Color=st.ink);
 ylabel(ax(1), "right ascension [deg]", st.text{:}, Color=st.ink);
 none = ["" ": no window, $|\phi| > \min(i, 180^\circ - i)$"];
-title(ax(1), sprintf("(a) %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", site, deg(inc), ...
+title(ax(1), sprintf("(a) %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", texName(site), deg(inc), ...
     deg(raan), none(2 - feasible)), st.text{:}, Color=st.ink, FontWeight="normal");
 legend(ax(1), st.small{:}, Location="southoutside", Box="off", TextColor=st.ink);
 
@@ -111,14 +111,15 @@ plot(ax(2), deg(la), gap(l1, l2), "-", Color=st.ink, LineWidth=1, HandleVisibili
 xline(ax(2), deg([-m m]), ":", Color=st.ink, HandleVisibility="off");
 names = unique([opts.Sites site], "stable");      % the site of (a) always included
 siteC = siteColors(numel(names));                 % same colors as the other figures
-reach = find(abs(sys.sites{names, "lat"}) <= m).';
+reach = abs(sys.sites{names, "lat"});
+reach = find(reach <= m & reach < pi/2).';        % at a pole every polar orbit is always overhead
 for k = reach
     la = sys.sites{names(k), "lat"};
     [a1, a2] = lsg.launchAzimuth(la, inc);
     [~, l1] = lsg.siteInPlane(la, a1);
     [~, l2] = lsg.siteInPlane(la, a2);
     plot(ax(2), deg(la), gap(l1, l2), "o", MarkerSize=6, MarkerFaceColor=siteC(k, :), ...
-        MarkerEdgeColor=st.ink, DisplayName=sprintf("%s ($%.1f^\\circ$)", names(k), deg(la)));
+        MarkerEdgeColor=st.ink, DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(la)));
 end
 xlim(ax(2), deg([-m m]) + [-5 5]);
 ylim(ax(2), [0 24]);  yticks(ax(2), 0:3:24);

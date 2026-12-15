@@ -6,7 +6,7 @@ function ax = plotRotationGain(sys, names, opts)
 %
 % INPUT
 %   sys       anything lsg.loadSites accepts, or its output
-%   names     sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
+%   names     sites to draw (default: Kourou, Cape Canaveral,
 %             Vandenberg, Baikonur, Plesetsk;
 %             those of them in sys, or all its sites if none)
 %   Altitude  altitude of the circular target orbit [km] (default 200);
@@ -17,11 +17,12 @@ function ax = plotRotationGain(sys, names, opts)
 %   ax        the three axes, [a b c]
 %
 % WHAT IS DRAWN
-%   (a) the linear gain vEq cos(i), vEq = omega R = 465 m/s, against the
+%   (a) the first-order gain vEq cos(i), vEq = omega R = 465 m/s, against the
 %       inclination; dots: each site's due-East launch (i = |lat|), the
-%       largest gain the site offers, where the linear term is exact. At
-%       this scale the exact gain lsg.rotationGain cannot be told from it.
-%   (b) exact minus linear gain for each site over its reachable
+%       largest gain of the site, whether or not its range-safety sector
+%       allows it, where the first-order term is exact. At this scale
+%       the exact gain lsg.rotationGain cannot be told from it.
+%   (b) exact minus first-order gain for each site over its reachable
 %       inclinations: zero due East and due West, at most vEq^2/(2v)
 %       (about 14 m/s) in magnitude. This is the only effect of latitude:
 %       a given orbit gains almost the same from any site that reaches it.
@@ -38,7 +39,7 @@ function ax = plotRotationGain(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
+    names (1,:) string = defaultSites(sys, ["Kourou" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Altitude (1,1) double {mustBePositive} = 200
     opts.Parent = gcf
 end
@@ -68,10 +69,12 @@ colors = siteColors(numel(names));
 for k = 1:numel(names)
     plot(ax(1), deg(abs(lat(k))), 1000 * vEq * cos(lat(k)), "o", MarkerSize=6, ...
         MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, ...
-        DisplayName=sprintf("%s ($%.1f^\\circ$)", names(k), deg(lat(k))));
+        DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(lat(k))));
     i = linspace(abs(lat(k)), pi - abs(lat(k)), 241);       % reachable inclinations
-    gain = lsg.rotationGain(lat(k), lsg.launchAzimuth(lat(k), i), v, vEq);
-    plot(ax(2), deg(i), 1000 * (gain - vEq * cos(i)), Color=colors(k, :), LineWidth=1.25);
+    if abs(lat(k)) < pi/2                      % a pole does not move, and has no azimuths
+        gain = lsg.rotationGain(lat(k), lsg.launchAzimuth(lat(k), i), v, vEq);
+        plot(ax(2), deg(i), 1000 * (gain - vEq * cos(i)), Color=colors(k, :), LineWidth=1.25);
+    end
     [~, azRel] = lsg.rotationGain(lat(k), az, v, vEq);
     plot(ax(3), deg(az), deg(mod(azRel - az + pi, 2*pi) - pi), Color=colors(k, :), LineWidth=1.25);
 end
@@ -82,7 +85,7 @@ for k = 1:2
     xlabel(ax(k), "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 end
 ylabel(ax(1), "speed gained from the Earth's rotation [m/s]", st.text{:}, Color=st.ink);
-ylabel(ax(2), "exact minus linear gain [m/s]", st.text{:}, Color=st.ink);
+ylabel(ax(2), "exact minus first-order gain [m/s]", st.text{:}, Color=st.ink);
 ylim(ax(2), "padded");
 t = yticks(ax(2));  ax(2).YLim(2) = 2*t(end) - t(end-1);   % end on a tick, as (a) and (c)
 xlim(ax(3), [0 360]);  xticks(ax(3), 0:45:360);

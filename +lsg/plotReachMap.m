@@ -10,7 +10,7 @@ function ax = plotReachMap(sys, names, opts)
 %
 % INPUT
 %   sys    anything lsg.loadSites accepts, or its output
-%   names  sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
+%   names  sites to draw (default: Kourou, Cape Canaveral,
 %          Vandenberg, Baikonur, Plesetsk;
 %          those of them in sys, or all its sites if none)
 %   Axes   axes to draw in (default: current axes)
@@ -24,10 +24,13 @@ function ax = plotReachMap(sys, names, opts)
 %                  incMin to incMax); thick: those inside the range-safety
 %                  sector (incMinSafe to incMaxSafe). Sites are named in
 %                  the legend.
-%   dotted lines   reference orbits, named on the right: GEO 0 deg,
-%                  ISS 51.6 deg (Wakker 2015, p. 375), Molniya 63.4 deg
-%                  (Larson & Wertz 1999, Fig. 6-5, p. 139), sun-synchronous
-%                  at 759 km 98.43 deg (Curtis 2005, Example 4.7, p. 181).
+%   dotted lines   reference orbits, named on the right:
+%                  GEO      geostationary, 0 deg
+%                  ISS      International Space Station, 51.6 deg,
+%                           Wakker (2015), p. 375
+%                  Molniya  63.4 deg, Larson & Wertz (1999), Fig. 6-5, p. 139
+%                  SSO      sun-synchronous at 759 km, 98.43 deg,
+%                           Curtis (2005), Example 4.7, p. 181
 %                  Polar orbits are the azimuth line 0 | 180 deg.
 %
 % SOURCE
@@ -38,7 +41,7 @@ function ax = plotReachMap(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
+    names (1,:) string = defaultSites(sys, ["Kourou" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
 
@@ -72,7 +75,7 @@ plot(ax, NaN, NaN, "-", Color=st.gray, LineWidth=0.5, ...
     DisplayName="constant azimuth (northbound)");
 
 % Reference orbits; polar orbits (90 deg) are the line Az = 0 | 180 deg.
-refs = ["GEO" "ISS" "Molniya" "SSO 759 km"];
+refs = ["GEO" "ISS" "Molniya" "SSO"];
 iRef = [0 51.6 63.4 98.43];
 yline(ax, iRef, ":", Color=st.ink, HandleVisibility="off");
 text(ax, 90 + 0*iRef, iRef, " " + refs, small{:}, Clipping="off");
@@ -83,7 +86,7 @@ for k = 1:numel(names)
     plot(ax, [x(k) x(k)], rad2deg([r.incMin(k) r.incMax(k)]), Color=colors(k, :), ...
         LineWidth=0.75, HandleVisibility="off");
     plot(ax, [x(k) x(k)], rad2deg([r.incMinSafe(k) r.incMaxSafe(k)]), Color=colors(k, :), ...
-        LineWidth=3, DisplayName=sprintf("%s ($%.1f^\\circ$)", names(k), rad2deg(r.lat(k))));
+        LineWidth=3, DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), rad2deg(r.lat(k))));
 end
 plot(ax, NaN, NaN, Color=st.gray, LineWidth=0.75, DisplayName="site: all inclinations");
 plot(ax, NaN, NaN, Color=st.gray, LineWidth=3, DisplayName="site: range-safety sector");
@@ -93,5 +96,5 @@ xticks(ax, 0:15:90);  yticks(ax, 0:30:180);
 xlabel(ax, "launch site latitude $|\phi|$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax, "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 % Below the axes: inside, the legend would cover sites or reference lines.
-legend(ax, st.small{:}, Location="southoutside", NumColumns=3, Box="off", TextColor=st.ink);
+legend(ax, st.small{:}, Location="southoutside", NumColumns=2, Box="off", TextColor=st.ink);
 end

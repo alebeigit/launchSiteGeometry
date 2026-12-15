@@ -6,7 +6,7 @@ function ax = plotAzimuthCurves(sys, names, opts)
 %
 % INPUT
 %   sys    anything lsg.loadSites accepts, or its output
-%   names  sites to draw (default: Kourou, Sriharikota, Cape Canaveral,
+%   names  sites to draw (default: Kourou, Cape Canaveral,
 %          Vandenberg, Baikonur, Plesetsk;
 %          those of them in sys, or all its sites if none)
 %   Axes   axes to draw in (default: current axes)
@@ -34,7 +34,7 @@ function ax = plotAzimuthCurves(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
+    names (1,:) string = defaultSites(sys, ["Kourou" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
 
@@ -51,9 +51,9 @@ colors = siteColors(height(sites));
 for k = 1:height(sites)
     inc = deg(lsg.inclination(sites.lat(k), az));
     plot(ax, deg(az), inc, Color=colors(k, :), LineWidth=1, ...
-        DisplayName=sprintf("%s ($%.1f^\\circ$)", names(k), deg(sites.lat(k))));
-    inc(~inSector(az, sites.azMin(k), sites.azMax(k))) = NaN;
-    plot(ax, deg(az), inc, Color=colors(k, :), LineWidth=3, HandleVisibility="off");
+        DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(sites.lat(k))));
+    safe = sectorAzimuths(sites.azMin(k), sites.azMax(k));
+    plot(ax, deg(safe), deg(lsg.inclination(sites.lat(k), safe)), Color=colors(k, :), LineWidth=3, HandleVisibility="off");
 end
 plot(ax, NaN, NaN, Color=st.gray, LineWidth=3, DisplayName="range-safety sector");
 % Due East and due West, over the inclinations the curves take there.
@@ -65,5 +65,5 @@ xticks(ax, 0:45:360);  yticks(ax, 0:30:180);
 xlabel(ax, "inertial launch azimuth $\mathrm{Az}$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax, "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 % Below the axes: inside, the legend would cover curves.
-legend(ax, st.small{:}, Location="southoutside", NumColumns=4, Box="off", TextColor=st.ink);
+legend(ax, st.small{:}, Location="southoutside", NumColumns=3, Box="off", TextColor=st.ink);
 end

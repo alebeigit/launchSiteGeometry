@@ -42,7 +42,7 @@ function d = angleDiff(a, b)
 d = angle(exp(1i * (a - b)));              % a - b wrapped to (-pi, pi]
 end
 
-% ------------------------------------------------- inclination (R) ----
+% ------------------------------------------------- inclination --------
 
 function testInclinationMatchesAngularMomentum(testCase)
 % First principles: inc is the angle between h = r x v and the polar axis,
@@ -96,7 +96,7 @@ verifyEqual(testCase, lsg.inclination(d.lat, pi/2), abs(d.lat), "AbsTol", 1e-12,
     "A due-East launch gives the minimum inclination, |lat|.");
 end
 
-% ---------------------------------------------- launch azimuth (I) ----
+% ---------------------------------------------- launch azimuth --------
 
 function testLaunchAzimuthInvertsInclination(testCase)
 d = testCase.TestData;
@@ -134,7 +134,7 @@ verifyError(testCase, @() lsg.launchAzimuth(pi/2, 1), "lsg:launchAzimuth:pole");
 verifyTrue(testCase, isnan(a) && isnan(b) && ~f);
 end
 
-% ------------------------------------------------ site in plane (N) ----
+% ------------------------------------------------ site in plane --------
 
 function testSiteInPlaneMatchesOrbitElements(testCase)
 % u and the node from the state vectors; independent of the flight-path
@@ -147,7 +147,7 @@ for gam = deg2rad([0 20])
     verifyEqual(testCase, angleDiff(u, uRef), zeros(size(u)), AbsTol=1e-10);
     verifyEqual(testCase, angleDiff(d.ra - lamU, raan), zeros(size(u)), AbsTol=1e-10);
 end
-% Vallado (2013) Eq. (6-13): sin(lat) = sin(inc)*sin(u).
+% Vallado (2013), Eq. (6-13): sin(lat) = sin(inc)*sin(u).
 verifyEqual(testCase, sin(lsg.inclination(d.lat, d.az)) .* sin(u), sin(d.lat), AbsTol=1e-12);
 end
 
@@ -156,7 +156,7 @@ function testSiteInPlaneEquatorialIsNaN(testCase)
 verifyTrue(testCase, all(isnan([u lamU])));
 end
 
-% ------------------------------------------- Earth's rotation (E) ----
+% ------------------------------------------- Earth's rotation --------
 
 function testRotationGainMatchesVectors(testCase)
 % First principles: subtract omega x r from the inertial velocity.
@@ -185,7 +185,7 @@ verifyEqual(testCase, lsg.rotationGain(d.lat, 3*pi/2, v, vEq), -vEq*cos(d.lat), 
 end
 
 function testRotationGainAzimuthCorrection(testCase)
-% Larson & Wertz (1999) Eq. (6-42c): tan(gamma) = vEq*cos(lat)*cos(az) /
+% Larson & Wertz (1999), Eq. (6-42c): tan(gamma) = vEq*cos(lat)*cos(az) /
 % (v - vEq*cos(inc)). The vectors of the test above fix the sign:
 % azRel = az - gamma for every pass.
 d = testCase.TestData;
@@ -222,7 +222,7 @@ for t = [0 700 2600 5400]
 end
 end
 
-% ----------------------------------------------- plane change (P) ----
+% ----------------------------------------------- plane change --------
 
 function testPlaneChangeDvMatchesVectors(testCase)
 [v1, v2, dInc] = ndgrid([1.6 3.07 7.8], [1.6 3.07 7.8], deg2rad([0 1e-7 5 28.5 51.6 90 180]));
@@ -230,7 +230,7 @@ dv = lsg.planeChangeDv(v1, v2, dInc);
 verifyEqual(testCase, dv, sqrt((v2.*cos(dInc) - v1).^2 + (v2.*sin(dInc)).^2), AbsTol=1e-12);
 same = v1 == v2;
 verifyEqual(testCase, dv(same), 2 * v1(same) .* sin(dInc(same)/2), "RelTol", 1e-12, ...
-    "Equal speeds: pure plane change, Prussing & Conway Eq. (6.24).");
+    "Equal speeds: pure plane change, Prussing & Conway (1993), Eq. (6.24).");
 end
 
 % --------------------------------------------------- frame and data ----
@@ -241,7 +241,7 @@ d = testCase.TestData;
 verifyEqual(testCase, [vecnorm(E); vecnorm(N); vecnorm(U)], ones(3, numel(d.lat)), AbsTol=1e-12);
 verifyEqual(testCase, [dot(E, N); dot(N, U); dot(U, E)], zeros(3, numel(d.lat)), AbsTol=1e-12);
 verifyEqual(testCase, cross(E, N), U, AbsTol=1e-12);
-% Tortora & Palli Eq. (232): the polar axis is (0, cos(lat), sin(lat)).
+% Tortora & Palli (2019), Eq. (232): the polar axis is (0, cos(lat), sin(lat)).
 z = [0; 0; 1];
 verifyEqual(testCase, [z.' * E; z.' * N; z.' * U], [zeros(size(d.lat)); cos(d.lat); sin(d.lat)], AbsTol=1e-12);
 % A scalar latitude or longitude is used at every point.
@@ -259,15 +259,15 @@ sys = lsg.loadSites();
 verifyEqual(testCase, height(sys.sites), 22);
 verifyEqual(testCase, sys.sites{"Kourou", ["lat" "lon" "azMin" "azMax"]}, ...
     deg2rad([5.235 -52.772 351 95]), AbsTol=1e-15);
-% Vallado prints +2.283 for Alcantara, which lies south of the equator.
+% Vallado (2013) prints +2.283 for Alcantara, which lies south of the equator.
 verifyEqual(testCase, sys.sites{"Alcantara", "lat"}, deg2rad(-2.283), AbsTol=1e-15);
-% Vallado prints +3.066 for Hammaguira, which lies west of Greenwich, and
+% Vallado (2013) prints +3.066 for Hammaguira, which lies west of Greenwich, and
 % -15 for the minimum azimuth of Kwajalein.
 verifyEqual(testCase, sys.sites{"Hammaguira", "lon"}, deg2rad(-3.066), AbsTol=1e-15);
 verifyEqual(testCase, sys.sites{"Kwajalein", "azMin"}, deg2rad(345), AbsTol=1e-15);
 verifyTrue(testCase, all(isnan(sys.sites{"Yavne", ["azMin" "azMax"]})), ...
     "A site without azimuth limits gets NaN.");
-% Vallado (2013) Eq. (6-15): speed of the equator 465.101 m/s.
+% Vallado (2013), Eq. (6-15): speed of the equator 465.101 m/s.
 verifyEqual(testCase, sys.earth.omega * sys.earth.radius, 0.46510114, AbsTol=1e-6);
 
 % A struct with the same fields, angles in degrees.
@@ -281,4 +281,30 @@ verifyEqual(testCase, lsg.loadSites(t), t, "Loading the output again must conver
 
 s.sites = rmfield(s.sites, "azMax");
 verifyError(testCase, @() lsg.loadSites(s), "lsg:loadSites:missingField");
+end
+
+function testLoadSitesFiles(testCase)
+% A bundled file by name, with or without .json; a clear error for a
+% file that does not exist.
+verifyEqual(testCase, lsg.loadSites("launch_sites.json"), lsg.loadSites());
+verifyError(testCase, @() lsg.loadSites("no_such_sites"), "lsg:loadSites:file");
+
+% A file whose sites have different fields: optional text and the sector
+% may be given for some sites only, in any order.
+file = tempname + ".json";
+addTeardown(testCase, @delete, file);
+writelines("{""earth"": {""mu"": 398600, ""radius"": 6378, ""omega"": 7.29e-5}, ""sites"": [" + ...
+    "{""name"": ""A"", ""lat"": 10, ""lon"": 0, ""note"": ""text"", ""azMin"": 45, ""azMax"": 135}," + ...
+    "{""lon"": 30, ""name"": ""B"", ""lat"": -20}]}", file);
+sys = lsg.loadSites(file);
+verifyEqual(testCase, sys.sites{:, ["lat" "lon" "azMin" "azMax"]}, ...
+    deg2rad([10 0 45 135; -20 30 NaN NaN]), AbsTol=1e-15);
+verifyEqual(testCase, string(sys.sites.note), ["text"; ""]);
+end
+
+function testLoadSitesHalfSector(testCase)
+% A sector with one end only is an error, not a wrong interval.
+s.earth = lsg.loadSites().earth;
+s.sites = struct("name", "A", "lat", 10, "lon", 0, "azMin", 45, "azMax", NaN);
+verifyError(testCase, @() lsg.loadSites(s), "lsg:loadSites:sector");
 end

@@ -110,7 +110,7 @@ toPole = hs * cos(az) > 1e-12;                     % heading toward the site's p
 toTop = mod(hs * pi/2 - u, 2*pi);                  % angle traveled to the point farthest from the equator
 s = linspace(0, (1 + one) * pi, 181);              % full circle or half
 cmap = interp1(1:6, st.teal, linspace(1.2, 6, 256));    % the palest end is too faint
-lims = rad2deg([abs(lat), pi - abs(lat)]);         % the site's inclinations, (B)
+lims = rad2deg([abs(lat), pi - abs(lat)]);         % the site's inclinations
 lims = lims + [-1 1] * (diff(lims) < 1);           % a site at a pole: polar orbits only
 if one
     colors = st.teal(4, :);
@@ -206,9 +206,18 @@ q = front(U, 1.1);
 hSite = plot3(ax, q(1), q(2), q(3), "o", MarkerSize=5, MarkerFaceColor="k", ...
     MarkerEdgeColor="w", Tag="site");
 if one
-    % Site name west of the site, in front of the globe.
-    label = front(U - 0.05 * E, 1.2);
-    text(ax, label(1), label(2), label(3), site, latex{:}, FontSize=10, HorizontalAlignment="right");
+    % Site name in front of the globe, clear of the trace: below the site
+    % on its East side for a launch to the North-East, else
+    % West of the site.
+    if min(sin(az), cos(az)) > 1e-6
+        label = front(U + 0.06 * E - 0.03 * N, 1.2);
+        place = {"left", "top"};
+    else
+        label = front(U - 0.05 * E, 1.2);
+        place = {"right", "middle"};
+    end
+    text(ax, label(1), label(2), label(3), texName(site), latex{:}, FontSize=10, Tag="siteName", ...
+        HorizontalAlignment=place{1}, VerticalAlignment=place{2});
     % Coastlines on the near side only: through the translucent globe the
     % far ones would cross the figure.
     far = [hCoast.XData; hCoast.YData; hCoast.ZData].' * toCamera < 0;
@@ -233,7 +242,7 @@ else
     hMove = plot3(ax, NaN, NaN, NaN, ">", MarkerSize=5, MarkerFaceColor=st.teal(3, :), ...
         MarkerEdgeColor="none");
     pole = ["northernmost" "southernmost"];
-    legend(ax, [hSite hPar hEq hTop hMove], [site "parallel of the site" "equator" ...
+    legend(ax, [hSite hPar hEq hTop hMove], [texName(site) "parallel of the site" "equator" ...
         pole(1 + (hs < 0)) + " point of the circle of $\mathrm{Az}$ and $\mathrm{Az} \pm 180^\circ$" ...
         "direction of motion"], st.small{:}, Location="southoutside", NumColumns=2, Box="off", ...
         TextColor=st.ink);

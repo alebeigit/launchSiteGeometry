@@ -40,7 +40,9 @@ lsg.animateNormal(sys, "Cape Canaveral", fullfile(imageFolder, "normal_sweep.gif
 fprintf("saved images/normal_sweep.gif\n");
 
 function saveImage(fig, folder, name)
-% Save a figure to the images folder and close it.
+% Save a figure to the images folder and close it. The axes toolbar would
+% be drawn in the image when MATLAB runs without a desktop.
+set(findall(fig, "Type", "axes"), Toolbar=[]);
 exportgraphics(fig, fullfile(folder, name), Resolution=200);
 close(fig);
 fprintf("saved images/%s\n", name);

@@ -1,12 +1,12 @@
 function ax = plotPlaneChange(sys, names, opts)
-%PLOTPLANECHANGE Cost of making an orbit equatorial, against site latitude.
+%PLOTPLANECHANGE Cost of making each site's lowest orbit equatorial.
 %
 %   ax = lsg.plotPlaneChange(sys)
 %   ax = lsg.plotPlaneChange(sys, names, Altitude=..., Axes=...)
 %
 % INPUT
 %   sys       anything lsg.loadSites accepts, or its output
-%   names     sites to mark (default: Kourou, Sriharikota, Cape Canaveral,
+%   names     sites to mark (default: Kourou, Cape Canaveral,
 %             Vandenberg, Baikonur, Plesetsk;
 %             those of them in sys, or all its sites if none)
 %   Altitude  altitude of the circular parking orbit and of the perigee
@@ -14,17 +14,19 @@ function ax = plotPlaneChange(sys, names, opts)
 %   Axes      axes to draw in (default: current axes)
 %
 % WHAT IS DRAWN
-%   A site at latitude lat enters an orbit with i >= |lat| (lsg.inclination
-%   due East); reaching the equator takes a plane change of |lat|, made
-%   with an impulse at a node (lsg.planeChangeDv). Three ways:
-%   solid    in the circular parking orbit, speed v: 2 v sin(|lat|/2)
+%   The launcher enters the lowest inclination its site allows, iMin: |lat|,
+%   due East, if the range-safety sector contains due East or the site has
+%   no sector, else incMinSafe of lsg.inclinationRange. Reaching the
+%   equator then takes a plane change dInc = iMin, made with an impulse at
+%   a node (lsg.planeChangeDv). Three ways:
+%   solid    in the circular parking orbit, speed v: 2 v sin(dInc/2)
 %   dotted   at the apogee of the geostationary transfer orbit (perigee
 %            at Altitude, apogee at the geostationary radius), as a burn
-%            of its own: 2 va sin(|lat|/2)
+%            of its own: 2 va sin(dInc/2)
 %   dashed   at the same apogee, combined with the circularization burn:
 %            the extra cost over the coplanar burn vGEO - va,
-%            sqrt(va^2 + vGEO^2 - 2 va vGEO cos(lat)) - (vGEO - va)
-%   dots     each site's due-East launch on the three curves
+%            sqrt(va^2 + vGEO^2 - 2 va vGEO cos(dInc)) - (vGEO - va)
+%   dots     each site's iMin on the three curves
 %
 % A plane change costs in proportion to the speed, so it belongs at the
 % apogee, where the speed is about a fifth of the parking-orbit speed.
@@ -43,13 +45,14 @@ function ax = plotPlaneChange(sys, names, opts)
 
 arguments
     sys
-    names (1,:) string = defaultSites(sys, ["Kourou" "Sriharikota" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
+    names (1,:) string = defaultSites(sys, ["Kourou" "Cape Canaveral" "Vandenberg" "Baikonur" "Plesetsk"])
     opts.Altitude (1,1) double {mustBePositive} = 200
     opts.Axes (1,1) matlab.graphics.axis.Axes = gca
 end
 
 sys  = lsg.loadSites(sys);
-lat  = abs(sys.sites{names, "lat"}).';
+r    = lsg.inclinationRange(sys, names);
+iMin = max(r.incMin, r.incMinSafe).';                % NaN (no sector) is ignored
 e    = sys.earth;
 rp   = e.radius + opts.Altitude;
 rGeo = (e.mu / e.omega^2)^(1/3);                   % geostationary radius
@@ -66,22 +69,23 @@ cost = {@(d) lsg.planeChangeDv(v, v, d), @(d) lsg.planeChangeDv(va, va, d), ...
 words = [sprintf("circular orbit, %g km", opts.Altitude), "GTO apogee, alone", ...
          "GTO apogee, with circularization (extra)"];
 dashes = ["-" ":" "--"];
-x = linspace(0, deg2rad(70), 141);
+xMax = max(70, 10 * ceil(rad2deg(max(iMin)) / 10));  % deg
+x = linspace(0, deg2rad(xMax), 2*xMax + 1);
 colors = siteColors(numel(names));
 for j = 1:3
     plot(ax, rad2deg(x), cost{j}(x), dashes(j), Color=st.ink, LineWidth=1.25, DisplayName=words(j));
 end
 for k = 1:numel(names)
     for j = 1:3
-        plot(ax, rad2deg(lat(k)), cost{j}(lat(k)), "o", MarkerSize=6, ...
+        plot(ax, rad2deg(iMin(k)), cost{j}(iMin(k)), "o", MarkerSize=6, ...
             MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, HandleVisibility="off");
     end
     plot(ax, NaN, NaN, "o", MarkerSize=6, MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, ...
-        DisplayName=sprintf("%s ($%.1f^\\circ$)", names(k), rad2deg(lat(k))));
+        DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), rad2deg(iMin(k))));
 end
 
-xlim(ax, [0 70]);  xticks(ax, 0:10:70);
-xlabel(ax, "launch site latitude $|\phi|$ = plane change $\Delta i$ to the equator [deg]", ...
+xlim(ax, [0 xMax]);  xticks(ax, 0:10:xMax);
+xlabel(ax, "lowest inclination of the site = plane change $\Delta i$ to the equator [deg]", ...
     st.text{:}, Color=st.ink);
 ylabel(ax, "$\Delta v$ [km/s]", st.text{:}, Color=st.ink);
 % Top left is empty: every cost grows with the angle.

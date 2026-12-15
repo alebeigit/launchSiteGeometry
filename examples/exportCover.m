@@ -32,14 +32,15 @@ function drawCover(G, sz, file)
 ink = [0.13 0.16 0.20];
 gray = [0.55 0.58 0.62];
 teal = [42 103 136] / 255;
-items = ["Latitude, launch azimuth and inclination"
-         "The orbits a launch site can reach"
-         "Range-safety sectors"
+% The sections of the notebook, in order.
+items = ["Inclination, latitude and azimuth"
+         "No orbit below the site's latitude"
+         "The two launch azimuths of an orbit"
+         "Which site reaches which orbit"
          "The speed gained from the Earth's rotation"
-         "Ground tracks after launch"
+         "Range safety and ground tracks"
          "Daily launch windows"
-         "The cost of a plane change"
-         "Data for 22 launch sites worldwide"];
+         "The cost of a plane change"];
 fig = figure(Visible="off", Units="pixels", Position=[0 0 sz], Color="w");
 T = axes(fig, Position=[0 0 1 1], Visible="off", XLim=[0 1], YLim=[0 1]);
 tx = @(x, y, s, fs, varargin) text(T, x, y, s, "Interpreter", "latex", ...
@@ -62,7 +63,7 @@ if sz(2) > sz(1)                                        % portrait
         tx(0.30, y, items(k), 23);
     end
     rule([0.12 0.88], 0.064);
-    tx(0.5, 0.040, "Open-source MATLAB codebase and lecture notes", 18, HorizontalAlignment="center");
+    tx(0.5, 0.040, "Open-source MATLAB codebase and lecture notes, with data for 22 launch sites", 17, HorizontalAlignment="center");
     tx(0.5, 0.017, "github.com/alebeigit/launchSiteGeometry", 18, HorizontalAlignment="center", Color=teal);
 else                                                    % landscape
     tx(0.06, 0.875, "Launch Site Geometry", 44);

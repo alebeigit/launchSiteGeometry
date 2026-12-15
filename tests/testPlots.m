@@ -5,8 +5,9 @@ function tests = testPlots
 %   results = runtests("tests")      % from the launchSiteGeometry folder
 %
 % The globe with one azimuth and the animations need plotAngleArc3d on the
-% path (https://github.com/alebeigit/plotAngleArc3d); without it the five
-% tests that draw them are reported as incomplete.
+% path (https://github.com/alebeigit/plotAngleArc3d); without it the
+% tests that draw them are reported as incomplete, or fail when the
+% environment variable CI is true (GitHub Actions), where it must be there.
 tests = functiontests(localfunctions);
 end
 
@@ -21,6 +22,16 @@ addTeardown(testCase, @close, fig);
 end
 
 % ------------------------------------------------------------ helpers ----
+
+function needsPlotAngleArc3d(testCase)
+% Skip the test without plotAngleArc3d; on GitHub Actions, fail instead.
+found = exist("plotAngleArc3d", "file") == 2;
+if getenv("CI") == "true"
+    assertTrue(testCase, found, "plotAngleArc3d is not on the path.");
+else
+    assumeTrue(testCase, found, "plotAngleArc3d is not on the path.");
+end
+end
 
 function n = coveredPoints(ax)
 % Number of points of curves, markers and reference lines of 2D axes ax
@@ -128,6 +139,29 @@ for k = 1:2
 end
 end
 
+function testDefaultFigureSize(testCase)
+% The plots with one axes in MATLAB's default window: nothing covered,
+% legend and labels whole inside the figure.
+sys = testCase.TestData.sys;
+size0 = get(groot, "FactoryFigurePosition");
+plots = {@lsg.plotAzimuthCurves, @lsg.plotReachMap, @lsg.plotRangeSafety, @lsg.plotPlaneChange};
+for k = 1:numel(plots)
+    name = func2str(plots{k});
+    fig = newFigure(testCase, [0 0 size0(3:4)]);
+    ax = plots{k}(sys, Axes=axes(fig)); %#ok<LAXES>
+    drawnow;
+    verifyEqual(testCase, coveredPoints(ax), 0, name);
+    boxes = getpixelposition(ax.Legend, true);
+    origin = getpixelposition(ax, true);
+    for h = findall(ax, "Type", "text").'
+        h.Units = "pixels";
+        boxes = [boxes; h.Extent + [origin(1:2) 0 0]]; %#ok<AGROW>
+    end
+    verifyGreaterThanOrEqual(testCase, min(boxes(:, 1:2)), [0 0], name);
+    verifyLessThanOrEqual(testCase, max(boxes(:, 1:2) + boxes(:, 3:4)), size0(3:4) + 1, name);
+end
+end
+
 function testPlotsKeepGraphicsDefaults(testCase)
 fig = newFigure(testCase, [0 0 1600 900]);
 before = get(groot, "default");
@@ -202,7 +236,7 @@ verifyEqual(testCase, clim(ax), [lat, 180 - lat], AbsTol=1e-9);
 end
 
 function testGlobeOneAzimuth(testCase)
-assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+needsPlotAngleArc3d(testCase);
 sys = testCase.TestData.sys;
 ax  = lsg.plotGlobe(sys, "Cape Canaveral", deg2rad(45), Axes=axes(newFigure(testCase, [0 0 600 500])));
 labels = string(get(findall(ax, "Type", "text"), "String"));
@@ -290,6 +324,16 @@ e  = sys.earth;
 [rp, rGeo] = deal(e.radius + 200, (e.mu / e.omega^2)^(1/3));
 va = sqrt(2 * e.mu * rp / (rGeo * (rGeo + rp)));
 vGeo = sqrt(e.mu / rGeo);
+% The dots lie at each site's lowest inclination: |lat| for Kourou, whose
+% sector contains due East, the sector's minimum for Vandenberg, whose
+% sector does not.
+r = lsg.inclinationRange(sys, ["Kourou" "Vandenberg"]);
+dots = findall(ax, "Type", "line", "Marker", "o");
+x0 = unique(rmmissing([dots.XData]));
+for i0 = rad2deg([r.incMin(1) r.incMinSafe(2)])
+    verifyLessThan(testCase, min(abs(x0 - i0)), 1e-9);
+end
+verifyGreaterThan(testCase, min(abs(x0 - rad2deg(r.incMin(2)))), 1);
 verifyEqual(testCase, combined(2) / (va * vGeo * x(2)^2 / (2 * (vGeo - va))), 1, RelTol=1e-3);
 end
 
@@ -339,8 +383,48 @@ verifyNumElements(testCase, wedge, 1, "Only site A has a sector.");
 verifyEqual(testCase, [min(x) < -10, max(x) > 10, min(y) < -10, max(y) > 10], true(1, 4));
 end
 
+function testPlotsWithUnusualSites(testCase)
+% A name with characters special to LaTeX, and a site at a pole, which
+% has no azimuths: no warning and no error.
+s.name  = "Custom";
+s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", {"Pad_1 & 50%", "Pole"}, "lat", {30, 90}, "lon", {10, 0}, ...
+    "azMin", {40, NaN}, "azMax", {100, NaN});
+fig = newFigure(testCase, [0 0 1600 900]);
+verifyWarningFree(testCase, @() drawCustom(s, tiledlayout(fig, 2, 2), ...
+    newFigure(testCase, [0 0 1200 420]), newFigure(testCase, [0 0 1000 420])));
+end
+
+function drawCustom(s, t, fig1, fig2)
+name = s.sites(1).name;
+lsg.plotAzimuthCurves(s, Axes=nexttile(t));
+lsg.plotReachMap(s, Axes=nexttile(t));
+lsg.plotRangeSafety(s, Axes=nexttile(t));
+lsg.plotPlaneChange(s, Axes=nexttile(t));
+lsg.plotRotationGain(s, Parent=fig1);
+lsg.plotLaunchWindows(s, name, pi/2, 1, datetime(2026, 12, 13), Parent=fig2);
+drawnow;
+end
+
+function testAnimationSpecialCases(testCase)
+% A sector narrower than the sampling of the curve, at a site whose name
+% has an underscore; frames larger than the screen.
+needsPlotAngleArc3d(testCase);
+file = tempname + ".gif";
+addTeardown(testCase, @delete, file);
+s.name  = "Custom";
+s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", "Pad_1", "lat", 30, "lon", 10, "azMin", 100.1, "azMax", 100.3);
+verifyWarningFree(testCase, @() lsg.animateAzimuth(s, "Pad_1", file, Azimuths=1, Size=[500 260]));
+screen = get(groot, "ScreenSize");
+sz = 2 * ceil(screen(3:4));
+lsg.animateNormal(s, "Pad_1", file, Azimuths=1, Size=sz);
+info = imfinfo(file);
+verifyEqual(testCase, double([info(1).Width info(1).Height]), sz);
+end
+
 function testAnimation(testCase)
-assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+needsPlotAngleArc3d(testCase);
 file = tempname + ".gif";
 addTeardown(testCase, @delete, file);
 figures = numel(findall(groot, "Type", "figure"));
@@ -358,7 +442,7 @@ function testNormalAnimation(testCase)
 % Frames at the size asked; the figure closed; no warning for a site on
 % the equator (phi = 0, no angle to draw) without a sector, nor for a
 % southern site.
-assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+needsPlotAngleArc3d(testCase);
 file = tempname + ".gif";
 addTeardown(testCase, @delete, file);
 figures = numel(findall(groot, "Type", "figure"));
@@ -380,7 +464,7 @@ end
 
 function testGlobeView(testCase)
 % The View option sets the camera.
-assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+needsPlotAngleArc3d(testCase);
 sys = testCase.TestData.sys;
 for az = {deg2rad(40), deg2rad(0:60:300)}               % one azimuth, several
     ax = lsg.plotGlobe(sys, "Kourou", az{1}, Axes=axes(newFigure(testCase, [0 0 600 500])), View=[25 35]); %#ok<LAXES>
@@ -393,7 +477,7 @@ function testGlobeCentralAngles(testCase)
 % One azimuth: translucent globe; dotted radii from the center bound phi
 % (to the site and to the equator on its meridian) and i (along z and h);
 % no coastline point on the far side. Several azimuths: opaque globe.
-assumeTrue(testCase, exist("plotAngleArc3d", "file") == 2, "plotAngleArc3d is not on the path.");
+needsPlotAngleArc3d(testCase);
 sys = testCase.TestData.sys;
 [lat, lon] = deal(sys.sites{"Cape Canaveral", "lat"}, sys.sites{"Cape Canaveral", "lon"});
 [E, N, U] = lsg.topocentricFrame(lat, lon);

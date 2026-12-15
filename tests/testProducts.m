@@ -58,7 +58,7 @@ end
 % ---------------------------------------------------- sidereal time ----
 
 function testSiderealTimeVallado(testCase)
-% Vallado (2013) Example 3-5: 1992 August 20, 12:14 UT1 -> 152.578787810 deg.
+% Vallado (2013), Example 3-5: 1992 August 20, 12:14 UT1 -> 152.578787810 deg.
 t = datetime(1992, 8, 20, 12, 14, 0);
 verifyEqual(testCase, rad2deg(lsg.siderealTime(t)), 152.578787810, AbsTol=1e-7);
 % The same instant given in another time zone (Rome, summer time: UTC+2).
@@ -75,7 +75,7 @@ function testLaunchWindowsPutSiteInPlane(testCase)
 % At each window the site is in the target plane, and a launch at the
 % returned azimuth has the target's angular momentum direction.
 % Tolerance 1e-6 rad: the time is found with the rotation rate omega, as
-% in Vallado Eq. (6-17), which differs from the sidereal-time rate of
+% in Vallado (2013), Eq. (6-17), which differs from the sidereal-time rate of
 % Eq. (3-47) by 1e-7 relative (at most 0.01 s in a day).
 sys = testCase.TestData.sys;
 day = datetime(2026, 12, 13);

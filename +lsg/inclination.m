@@ -25,8 +25,8 @@ function inc = inclination(lat, az)
 % pi - |lat|.
 %
 % SOURCE
-%   Tortora & Palli, Dispense di Fondamenti di Meccanica Orbitale (2019),
-%   Eq. (233), p. 72; Bate, Mueller & White (1971), Eq. (2.15-1), p. 142;
+%   Tortora & Palli (2019), Eq. (233), p. 72; Bate, Mueller & White
+%   (1971), Eq. (2.15-1), p. 142;
 %   Battin (1999), Eq. (11.30), p. 538; Curtis (2005), Eq. (6.24), p. 295;
 %   Vallado (2013), Eq. (6-11), p. 338; Wakker (2015), Eq. (16.5), p. 382,
 %   where the injection point and any flight-path angle are considered.

@@ -77,8 +77,8 @@ for k = 1:numel(names)
         latW = asin(sin(lat) * cos(d) + cos(lat) * sin(d) * cos(az));
         lonW = lon + atan2(sin(az) * sin(d) * cos(lat), cos(d) - sin(lat) * sin(latW));
         h(end+1, 1) = patch(ax, deg([lon lonW lon]), deg([lat latW lat]), colors(k, :), FaceAlpha=0.35, ...
-            EdgeColor=colors(k, :), DisplayName=sprintf("%s: sector $%.0f^\\circ$ to $%.0f^\\circ$", ...
-            names(k), deg(s.azMin(k)), deg(s.azMax(k)))); %#ok<AGROW>
+            EdgeColor=colors(k, :), DisplayName=sprintf("%s: sector $%.0f^\\circ$--$%.0f^\\circ$", ...
+            texName(names(k)), deg(s.azMin(k)), deg(s.azMax(k)))); %#ok<AGROW>
 
         for j = 1:2
             azEnd = s{k, "azMin"} * (j == 1) + s{k, "azMax"} * (j == 2);
@@ -100,6 +100,7 @@ xlabel(ax, "longitude [deg]", st.text{:}, Color=st.ink);
 ylabel(ax, "latitude [deg]", st.text{:}, Color=st.ink);
 % The legend fills column by column: reshape so that each row is a site.
 if isempty(h), return, end                                % no site with a sector
-legend(ax, reshape(h, 1, []), st.small{:}, Location="southoutside", NumColumns=3, Box="off", ...
+lg = legend(ax, reshape(h, 1, []), st.small{:}, Location="southoutside", NumColumns=3, Box="off", ...
     TextColor=st.ink);
+lg.ItemTokenSize(1) = 18;                                 % fits the default figure width
 end

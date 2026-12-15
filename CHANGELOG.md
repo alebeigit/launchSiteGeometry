@@ -4,6 +4,31 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `tests/testLiterature.m`: Curtis (2005), Example 6.10 and Problem 6.30, and Vallado (2013), Table 6-2 and Examples 6-4 and 6-7, reproduced in the tests.
+- The notes derive the angle of the site along the equator, Eq. (17), and give the size of the shift that comes from applying the sectors to the inertial azimuth.
+- A link to the notebook on nbviewer, where its table of contents works.
+
+### Changed
+
+- The notes and the README present the range-safety sectors as those tabulated by Vallado (2013): 18 of the 22 sites have one, and they are not current range rules.
+- Sriharikota is no longer among the sites of the figures: its printed sector contains due South and due West, over land. The data file keeps it, with a note.
+- `lsg.plotPlaneChange` places each site at the lowest inclination within its sector, not at its latitude: Vandenberg, whose sector excludes due East, moves from 34.7° to 67.3°.
+- `lsg.plotReachMap`, `lsg.plotAzimuthCurves` and `lsg.plotRangeSafety` fit MATLAB's default figure window.
+- The site's name in `lsg.plotGlobe` no longer crosses the trace and the Earth's axis for a launch to the North-East.
+- The contents on the cover follow the sections of the notes.
+- The notebook writes its animations to the temporary folder and leaves the repository's copies alone.
+- First-order gain is called so everywhere; GEO, GTO and SSO are defined; one format for every reference and citation.
+- The workflow uses a fixed version of plotAngleArc3d, and the tests that need it fail there if it is missing.
+
+### Fixed
+
+- `lsg.loadSites` accepts a bundled file name with its extension and sites with different optional fields, names the file it cannot find, and rejects a sector with one end only, which gave a wrong interval.
+- The animations at frame sizes larger than the screen, and `lsg.animateAzimuth` for a sector narrower than 0.5°.
+- Site names with characters special to LaTeX, and a site at a pole among the sites of `lsg.plotRotationGain` and `lsg.plotLaunchWindows`.
+- The notes said that the curves of inclination against azimuth are flat near due East at every latitude, and that the two windows merge as |φ| approaches i; they flatten only away from the equator, and merge at min(i, 180° − i).
+
 ## [1.1.0] - 2026-12-14
 
 ### Added
@@ -40,3 +65,7 @@ First public version.
 - Figures in one style: LaTeX text and one pastel palette.
 - Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
 - Example: the script that makes the README images.
+
+[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/alebeigit/launchSiteGeometry/releases/tag/v1.0.0

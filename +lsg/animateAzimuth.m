@@ -80,16 +80,14 @@ inc = deg(lsg.inclination(s.lat, az));
 h = gobjects(0);
 words = strings(0);
 if ~isnan(s.azMin)
-    in = inSector(az, s.azMin, s.azMax);
-    edges = diff([false in false]);                % runs of the sector (two if it wraps)
-    for run = [find(edges == 1); find(edges == -1) - 1]
-        x = deg(az(run.'));
-        % Opaque tint: a translucent one would not survive the 256 colors.
-        band = patch(axC, x([1 2 2 1]), [0 0 180 180], 0.55 * st.teal(1, :) + 0.45, EdgeColor="none");
-    end
-    safe = inc;
-    safe(~in) = NaN;
-    h = [band, plot(axC, deg(az), safe, Color=st.teal(4, :), LineWidth=3)];
+    safe = sectorAzimuths(s.azMin, s.azMax);
+    cut  = find(isnan(safe));                      % two pieces if the sector runs through North
+    from = deg(safe([1, cut + 1]));
+    to   = deg(safe([cut - 1, end]));
+    % Opaque tint: a translucent one would not survive the 256 colors.
+    band = patch(axC, [from; to; to; from], repmat([0; 0; 180; 180], size(from)), ...
+        0.55 * st.teal(1, :) + 0.45, EdgeColor="none");
+    h = [band, plot(axC, deg(safe), deg(lsg.inclination(s.lat, safe)), Color=st.teal(4, :), LineWidth=3)];
     words = ["range-safety sector", "inclinations within it"];
 end
 h = [plot(axC, deg(az), inc, Color=st.ink, LineWidth=1), h, ...
@@ -123,7 +121,7 @@ writeGif(file, @drawFrame, numel(opts.Azimuths), opts.Size, opts.DelayTime);
         lsg.plotGlobe(sys, site, a, Axes=axG, View=opts.View);
         % The title names the site; on the globe its name would meet the
         % velocity arrow of westward launches.
-        delete(findall(axG, "Type", "text", "String", site));
+        delete(findall(axG, "Type", "text", "Tag", "siteName"));
         if ~isnan(s.azMin)
             patch(axG, wedge(1, :), wedge(2, :), wedge(3, :), st.teal(1, :), FaceAlpha=0.55, ...
                 EdgeColor=st.teal(4, :), LineWidth=0.75, Tag="sector");
@@ -134,7 +132,7 @@ writeGif(file, @drawFrame, numel(opts.Azimuths), opts.Size, opts.DelayTime);
         camva(axG, 2 * atand(1.75 / norm(axG.CameraPosition)));     % z and h arrows just fit
         set(dot, XData=deg(mod(a, 2*pi)), YData=deg(incA));
         title(axC, sprintf("%s, $\\phi = %.1f^\\circ$: \\quad $\\mathrm{Az} = %.0f^\\circ$, \\ $i = %.1f^\\circ$", ...
-            site, deg(s.lat), deg(mod(a, 2*pi)), deg(incA)), st.text{:}, Color=st.ink, FontWeight="normal");
+            texName(site), deg(s.lat), deg(mod(a, 2*pi)), deg(incA)), st.text{:}, Color=st.ink, FontWeight="normal");
         img = frameImage(fig, opts.Size);
     end
 end

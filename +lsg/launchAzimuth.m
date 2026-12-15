@@ -32,7 +32,7 @@ function [azAsc, azDesc, feasible] = launchAzimuth(lat, inc)
 %
 % EXAMPLE
 %   [a, d] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43));
-%   rad2deg([a d])                              % 349.8 and 190.2 (Curtis)
+%   rad2deg([a d])                              % 349.8 and 190.2, as printed
 
 assert(~any(abs(lat) >= pi/2, "all"), "lsg:launchAzimuth:pole", ...
     "The launch azimuth is undefined at a pole: lat must lie strictly between -pi/2 and pi/2.");
