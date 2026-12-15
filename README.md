@@ -14,7 +14,7 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 
 <img src="images/globe_cape_canaveral.png" width="400" alt="Translucent globe with the orbit plane through Cape Canaveral, the site's frame, the launch direction, and the angles Az, phi and i">
 
-**The launch azimuth sweeps a full turn.** Left: the orbit plane, its normal ĥ, and the site's range-safety sector shaded in its horizontal plane (azimuths 32° to 111°). Right: the inclination, cos i = cos φ sin Az, smallest due East (i = φ) and largest due West (i = 180° − φ); shaded, the same sector, over which the curve is thick: the inclinations Cape Canaveral reaches within that sector, 28.5° to 62.3°.
+**The launch azimuth sweeps a full turn.** Left: the orbit plane, its normal ĥ, and the site's range-safety sector shaded in its horizontal plane (azimuths 32° to 111°). Right: the inclination, cos i = cos φ sin Az, smallest due East (i = φ) and largest due West (i = 180° − φ); shaded, the same safety sector, over which the curve is thick: the inclinations Cape Canaveral reaches within that safety sector, 28.5° to 62.3°.
 
 ![Animation: the launch azimuth sweeps from 0 to 355 degrees at Cape Canaveral, with the orbit plane and the range-safety sector on the globe and the inclination against the azimuth](images/azimuth_sweep.gif)
 
@@ -122,7 +122,7 @@ In scope:
 - the position of the site in the orbit plane, Greenwich mean sidereal time, and the daily launch windows into a given plane;
 - the cost of a single-impulse plane change, alone or combined with a change of speed.
 
-Out of scope: ascent trajectories (and with them turns during the ascent, *doglegs*, which reach planes outside a site's sector, and the time from liftoff to injection), the Earth's oblateness (J2 nodal regression), atmospheric drag, the geodetic Earth.
+Out of scope: ascent trajectories (and with them turns during the ascent, *doglegs*, which reach planes outside a site's safety sector, and the time from liftoff to injection), the Earth's oblateness (J2 nodal regression), atmospheric drag, the geodetic Earth.
 
 The site latitudes of the data file are those printed by Vallado (2013), used unchanged on the sphere. The geodetic and the geocentric latitude of a point differ by at most 0.19° (at 45°), so treating one as the other shifts a latitude by at most 0.19°. By cos i = cos φ sin Az, an error in latitude changes the inclination by at most as much.
 
@@ -139,7 +139,7 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   groundTrack.m             kernel: ground track of a circular orbit entered above a site
   planeChangeDv.m           kernel: single impulse that changes speed and plane together
   siderealTime.m            kernel: Greenwich mean sidereal time
-  inclinationRange.m        inclinations each site reaches, without and with its sector
+  inclinationRange.m        inclinations each site reaches, without and with its safety sector
   launchWindows.m           launch times of one day into a given orbit plane
   plotGlobe.m               orbit planes through a site on the globe (3D)
   plotAzimuthCurves.m       inclination against launch azimuth, one curve per site
@@ -150,7 +150,7 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   plotPlaneChange.m         cost of making each site's lowest orbit equatorial
   animateAzimuth.m          animated GIF of a full turn of the launch azimuth
   animateNormal.m           animated GIF of the same turn, the orbit normal seen from the side
-  private/                  coastlines, sectors, shared figure style, site names and colors, arrows, GIF writing
+  private/                  coastlines, safety sectors, shared figure style, site names and colors, arrows, GIF writing
 data/
   launch_sites.json         Earth constants and 22 launch sites, 18 with a range-safety sector, with sources
   coastlines.json           coastlines of the maps and globes (Natural Earth, public domain)
@@ -194,7 +194,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.loadSites(src)` | file name, path or struct (default: `launch_sites.json`) | `sys`: Earth constants, table of sites |
 | `lsg.topocentricFrame(lat, lon)` | numbers or arrays | `[E, N, U]`, 3 × n |
 | `lsg.inclination(lat, az)` | numbers or arrays | `inc` |
-| `lsg.launchAzimuth(lat, inc, azMin, azMax)` | numbers or arrays; the sector only for the last two outputs | `[azAsc, azDesc, safeAsc, safeDesc]` |
+| `lsg.launchAzimuth(lat, inc, azMin, azMax)` | numbers or arrays; the safety sector only for the last two outputs | `[azAsc, azDesc, safeAsc, safeDesc]` |
 | `lsg.siteInPlane(lat, az)` | numbers or arrays | `[u, lamU]` |
 | `lsg.rotationGain(lat, az, v, vEq)` | numbers or arrays | `[gain, azRel, vRel]` |
 | `lsg.groundTrack(lat0, lon0, az, t, n, omega)` | site, azimuth, times, mean motion, rotation rate | `[lat, lon]` |
@@ -225,15 +225,15 @@ sys.earth.omega     7.292115e-5 rad/s      rotation rate
 sys.sites           table, one row per site: lat, lon, azMin, azMax [rad], note
 ```
 
-The sites and their sectors come from Vallado (2013), Table 6-2. Dombarovsky, Hammaguira, Svobodny and Yavne have no sector there; Hammaguira and Svobodny are marked as closed. The sectors are range rules of their time, not a statement of what each site flies today: in 2020 a launch from Cape Canaveral flew South into a polar orbit, outside the tabulated sector, the first to do so since 1969: Clark (2020).
+The sites and their safety sectors come from Vallado (2013), Table 6-2. Dombarovsky, Hammaguira, Svobodny and Yavne have no safety sector there; Hammaguira and Svobodny are marked as closed. The safety sectors are range rules of their time, not a statement of what each site flies today: in 2020 a launch from Cape Canaveral flew South into a polar orbit, outside the tabulated safety sector, the first to do so since 1969: Clark (2020).
 
-A sector runs clockwise from `azMin` to `azMax`. It limits the Earth-fixed azimuth, the direction flown over the ground; as Vallado does to compute the inclination limits of his table, the library applies it to the inertial azimuth, which differs by a few degrees. This shifts the limits to higher inclinations by 2° to 3°: read as Earth-fixed headings on a 200 km orbit, the same sectors give at most 60.1° instead of 62.3° from Cape Canaveral, and 65.3° to 105.8° instead of 67.3° to 107.9° from Vandenberg.
+A safety sector runs clockwise from `azMin` to `azMax`. It limits the Earth-fixed azimuth, the direction flown over the ground; as Vallado does to compute the inclination limits of his table, the library applies it to the inertial azimuth, which differs by a few degrees. This shifts the limits to higher inclinations by 2° to 3°: read as Earth-fixed headings on a 200 km orbit, the same safety sectors give at most 60.1° instead of 62.3° from Cape Canaveral, and 65.3° to 105.8° instead of 67.3° to 107.9° from Vandenberg.
 
-The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. Sriharikota's sector, 100° to 290°, is not plausible: it contains due South, over Sri Lanka, and due West, over India; it is kept as printed and left out of the figures. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
+The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the safety sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed safety sectors. Sriharikota's safety sector, 100° to 290°, is not plausible: it contains due South, over Sri Lanka, and due West, over India; it is kept as printed and left out of the figures. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
 
-`lsg.launchAzimuth` and `lsg.launchWindows` tell which azimuths lie in the sector (`safeAsc`, `safeDesc`; column `safe`). For a site without one the answer is false: no listed sector contains the azimuth, not that the launch is forbidden.
+`lsg.launchAzimuth` and `lsg.launchWindows` tell which azimuths lie in the safety sector (`safeAsc`, `safeDesc`; column `safe`). For a site without one the answer is false: no listed safety sector contains the azimuth, not that the launch is forbidden.
 
-A custom file or struct with the same fields can be passed to `lsg.loadSites`. The text fields are optional, and a site without a sector gives neither `azMin` nor `azMax`.
+A custom file or struct with the same fields can be passed to `lsg.loadSites`. The text fields are optional, and a site without a safety sector gives neither `azMin` nor `azMax`.
 
 `data/coastlines.json` holds the coastlines drawn on the maps and globes: Natural Earth's 1:110m coastline, public domain, in degrees rounded to 0.01°.
 
@@ -273,10 +273,10 @@ results = runtests("tests")
 
 | File | What is checked |
 |---|---|
-| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; the azimuths inside and outside the sector, its ends included; (20) and (21) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; the frame; the data loader, with incomplete and invalid custom sites |
-| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths, and the one Vandenberg's sector allows); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns) |
-| `testProducts.m` | the reachable inclinations against dense sampling of the sector, for every sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it; which windows lie in the sector |
-| `testPlots.m` | no legend or label covers a curve, marker or reference line, nor leaves MATLAB's default window; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, rotation-gain and plane-change curves and window dots equal the kernels; the animations write their frames at the size asked, also beyond the screen's; site names with special characters, a site at a pole and a very narrow sector |
+| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; the azimuths inside and outside the safety sector, its ends included; (20) and (21) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; the frame; the data loader, with incomplete and invalid custom sites |
+| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths, and the one Vandenberg's safety sector allows); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their safety sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns) |
+| `testProducts.m` | the reachable inclinations against dense sampling of the safety sector, for every safety sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it; which windows lie in the safety sector |
+| `testPlots.m` | no legend or label covers a curve, marker or reference line, nor leaves MATLAB's default window; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, rotation-gain and plane-change curves and window dots equal the kernels; the animations write their frames at the size asked, also beyond the screen's; site names with special characters, a site at a pole and a very narrow safety sector |
 
 ## Figures
 
@@ -290,9 +290,9 @@ results = runtests("tests")
 
 ![Map of site latitude against inclination, with the reachable wedge, lines of constant azimuth, five launch sites and reference orbits](images/reach_map.png)
 
-**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of the first revolution at 200 km for each end of each sector. The sectors are those tabulated by Vallado (2013). Within them Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
+**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The safety sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of the first revolution at 200 km for each end of each safety sector. The safety sectors are those tabulated by Vallado (2013). Within them Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
 
-![World map with the range-safety sectors of Cape Canaveral and Vandenberg and the first-revolution ground tracks at the ends of each sector](images/range_safety.png)
+![World map with the range-safety sectors of Cape Canaveral and Vandenberg and the first-revolution ground tracks at the ends of each safety sector](images/range_safety.png)
 
 **Launch windows.** (a) The Earth's rotation carries Baikonur through an orbit plane of inclination 51.6° twice a day, once per pass: the two windows. (b) The time between the two windows depends only on the site latitude and the inclination.
 

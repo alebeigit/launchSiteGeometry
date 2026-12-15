@@ -18,8 +18,8 @@ end
 function testCurtisExample6_10(testCase)
 % Curtis (2005), Example 6.10, p. 296: sun-synchronous orbit (i = 98.43
 % deg) from Vandenberg (34.5 deg N): A = 190.2 deg (south) or 349.8 deg.
-% Of the two, the site's sector in Vallado (2013), Table 6-2, 152 to 202
-% deg, allows the first.
+% Of the two, the site's safety sector in Vallado (2013), Table 6-2, 152 to
+% 202 deg, allows the first.
 sector = testCase.TestData.sys.sites{"Vandenberg", ["azMin" "azMax"]};
 [azAsc, azDesc, safeAsc, safeDesc] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43), sector(1), sector(2));
 verifyEqual(testCase, [safeDesc safeAsc], [true false]);
@@ -39,7 +39,7 @@ end
 
 function testValladoTable6_2(testCase)
 % Vallado (2013), Table 6-2, p. 341: printed inclination limits from the
-% table's own latitudes and sectors. San Marco, Sriharikota and Xichang
+% table's own latitudes and safety sectors. San Marco, Sriharikota and Xichang
 % are misprinted: their computed limits differ, and agree
 % with Wakker (2015), Table 16.1, p. 384, within its 1-deg rounding
 % (Xichang 28.5 deg printed there as 28).

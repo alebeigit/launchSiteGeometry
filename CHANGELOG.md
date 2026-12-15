@@ -7,11 +7,12 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Changed
 
 - `lsg.plotPlaneChange` draws only the cost of the plane change itself, in the parking orbit and at the apogee of the transfer orbit. The third curve, the extra cost of a burn combined with the circularization, is gone: it was an excess beside two full costs, and made the combined burn look cheaper than the plane change alone.
-- Section 8 of the notes compares the combined burn with two separate burns by their totals, and covers every target a site cannot reach directly: below its lowest inclination, above its highest, and those that only its sector excludes.
+- Section 8 of the notes compares the combined burn with two separate burns by their totals, and covers every target a site cannot reach directly: below its lowest inclination, above its highest, and those that only its safety sector excludes.
+- The notes, the README, the help texts and the legend of `lsg.plotRangeSafety` say "safety sector" wherever they said only "sector".
 
 ### Fixed
 
-- The notes define the sector $S$ of Eq. (16).
+- The notes define the safety sector $S$ of Eq. (16).
 
 ## [2.0.0] - 2026-12-15
 

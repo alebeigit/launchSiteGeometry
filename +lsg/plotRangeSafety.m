@@ -7,7 +7,7 @@ function ax = plotRangeSafety(sys, names, opts)
 % INPUT
 %   sys       anything lsg.loadSites accepts, or its output
 %   names     sites to draw (default: Cape Canaveral, Vandenberg); sites
-%             without a sector in the data are drawn as a dot only
+%             without a safety sector in the data are drawn as a dot only
 %   Altitude  altitude of the circular orbit of the tracks [km] (default 200)
 %   Axes      axes to draw in (default: current axes)
 %
@@ -15,13 +15,13 @@ function ax = plotRangeSafety(sys, names, opts)
 %   wedges   each site's range-safety sector: the launch azimuths allowed
 %            over the sea, drawn out to 15 deg of arc from the site
 %   tracks   the ground track of the first revolution for each end of the
-%            sector (solid: azMin, dashed: azMax), on the rotating Earth;
-%            the legend gives the inclination of each, lsg.inclination
+%            safety sector (solid: azMin, dashed: azMax), on the rotating
+%            Earth; the legend gives the inclination of each, lsg.inclination
 %
 % Polar and sun-synchronous orbits need a launch close to due North or due
 % South. From Cape Canaveral both directions cross inhabited land, so the
-% sector stops at 32 deg and 111 deg and the inclinations stop at about
-% 62 deg; from Vandenberg due South is open sea, so the sector contains
+% safety sector stops at 32 deg and 111 deg and the inclinations stop at about
+% 62 deg; from Vandenberg due South is open sea, so the safety sector contains
 % 180 deg and the site reaches polar and retrograde orbits, but not the
 % low inclinations of a due-East launch. Each track drifts West by the
 % Earth's rotation during one revolution, about 22 deg at 200 km.
@@ -29,12 +29,12 @@ function ax = plotRangeSafety(sys, names, opts)
 % The map is cut at 180 deg of longitude; a wedge that crosses it (e.g.
 % Kwajalein's) is cut there too.
 %
-% The sector azimuths are used as inertial azimuths, as in Vallado's
+% The safety sector azimuths are used as inertial azimuths, as in Vallado's
 % table and lsg.inclinationRange; the Earth-fixed heading differs by a
 % few degrees (lsg.rotationGain).
 %
 % SOURCE
-%   Vallado (2013), Table 6-2, p. 341 and Fig. 6-9 (sectors); Battin
+%   Vallado (2013), Table 6-2, p. 341 and Fig. 6-9 (safety sectors); Battin
 %   (1999), Fig. 11.5, p. 537 (injection loci from Cape Canaveral);
 %   Curtis (2005), Example 6.10, p. 296.
 %
@@ -70,14 +70,14 @@ h = gobjects(0, 3);                                       % legend: one row per 
 for k = 1:numel(names)
     [lat, lon] = deal(s.lat(k), s.lon(k));
     if ~isnan(s.azMin(k))
-        % Wedge: rays of 15 deg of arc over the sector, clockwise from azMin.
+        % Wedge: rays of 15 deg of arc over the safety sector, clockwise from azMin.
         width = sectorWidth(s.azMin(k), s.azMax(k));
         az = s.azMin(k) + linspace(0, width, 61);
         d  = deg2rad(15);
         latW = asin(sin(lat) * cos(d) + cos(lat) * sin(d) * cos(az));
         lonW = lon + atan2(sin(az) * sin(d) * cos(lat), cos(d) - sin(lat) * sin(latW));
         h(end+1, 1) = patch(ax, deg([lon lonW lon]), deg([lat latW lat]), colors(k, :), FaceAlpha=0.35, ...
-            EdgeColor=colors(k, :), DisplayName=sprintf("%s: sector $%.0f^\\circ$--$%.0f^\\circ$", ...
+            EdgeColor=colors(k, :), DisplayName=sprintf("%s: safety sector $%.0f^\\circ$--$%.0f^\\circ$", ...
             texName(names(k)), deg(s.azMin(k)), deg(s.azMax(k)))); %#ok<AGROW>
 
         for j = 1:2
@@ -99,7 +99,7 @@ xticks(ax, -180:60:180);  yticks(ax, -90:30:90);
 xlabel(ax, "longitude [deg]", st.text{:}, Color=st.ink);
 ylabel(ax, "latitude [deg]", st.text{:}, Color=st.ink);
 % The legend fills column by column: reshape so that each row is a site.
-if isempty(h), return, end                                % no site with a sector
+if isempty(h), return, end                                % no site with a safety sector
 lg = legend(ax, reshape(h, 1, []), st.small{:}, Location="southoutside", NumColumns=3, Box="off", ...
     TextColor=st.ink);
 lg.ItemTokenSize(1) = 18;                                 % fits the default figure width

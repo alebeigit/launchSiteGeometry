@@ -131,8 +131,9 @@ verifyTrue(testCase, isnan(a) && isnan(b));
 end
 
 function testLaunchAzimuthSafe(testCase)
-% Azimuths 45 and 135 deg, in turn inside and outside the sectors: both, one,
-% none; a sector through North; the full circle; no sector.
+% Azimuths 45 and 135 deg, in turn inside and outside the safety sectors:
+% both, one, none; a safety sector through North; the full circle; no safety
+% sector.
 lat = deg2rad(28.5);
 inc = lsg.inclination(lat, pi/4);
 azMin = deg2rad([40  40  90 200 350   0 NaN]);
@@ -146,7 +147,7 @@ verifyEqual(testCase, sd, logical([1 0 1 0 0 1 0]));
 verifyFalse(testCase, any([sa sd]));
 
 % Every site of the data file: the limits of lsg.inclinationRange are
-% reached inside the sector (ends included), and nothing beyond them is.
+% reached inside the safety sector (ends included), and none beyond them.
 sys = lsg.loadSites();
 r = lsg.inclinationRange(sys);
 listed = ~isnan(r.incMinSafe);
@@ -155,7 +156,7 @@ verifyEqual(testCase, safe(r.incMinSafe), listed);
 verifyEqual(testCase, safe(r.incMaxSafe), listed);
 verifyFalse(testCase, any(safe(r.incMinSafe - 1e-3) | safe(r.incMaxSafe + 1e-3)));
 
-% The sector is needed when the two flags are asked for.
+% The safety sector is needed when the two flags are asked for.
 verifyError(testCase, @() anySafe(lat, inc), "MATLAB:minrhs");
 end
 
@@ -319,8 +320,8 @@ function testLoadSitesFiles(testCase)
 verifyEqual(testCase, lsg.loadSites("launch_sites.json"), lsg.loadSites());
 verifyError(testCase, @() lsg.loadSites("no_such_sites"), "lsg:loadSites:file");
 
-% A file whose sites have different fields: optional text and the sector
-% may be given for some sites only, in any order.
+% A file whose sites have different fields: optional text and the safety
+% sector may be given for some sites only, in any order.
 file = tempname + ".json";
 addTeardown(testCase, @delete, file);
 writelines("{""earth"": {""mu"": 398600, ""radius"": 6378, ""omega"": 7.29e-5}, ""sites"": [" + ...
@@ -333,7 +334,7 @@ verifyEqual(testCase, string(sys.sites.note), ["text"; ""]);
 end
 
 function testLoadSitesHalfSector(testCase)
-% A sector with one end only is an error, not a wrong interval.
+% A safety sector with one end only is an error, not a wrong interval.
 s.earth = lsg.loadSites().earth;
 s.sites = struct("name", "A", "lat", 10, "lon", 0, "azMin", 45, "azMax", NaN);
 verifyError(testCase, @() lsg.loadSites(s), "lsg:loadSites:sector");

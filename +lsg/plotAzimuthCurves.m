@@ -27,7 +27,7 @@ function ax = plotAzimuthCurves(sys, names, opts)
 % a polar orbit from any latitude.
 %
 % SOURCE
-%   Vallado (2013), Eq. (6-11), p. 338; sectors from Table 6-2, p. 341.
+%   Vallado (2013), Eq. (6-11), p. 338; safety sectors from Table 6-2, p. 341.
 %
 % EXAMPLE
 %   figure, lsg.plotAzimuthCurves(lsg.loadSites());

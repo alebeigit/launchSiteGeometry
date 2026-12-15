@@ -17,8 +17,9 @@ function [azAsc, azDesc, safeAsc, safeDesc] = launchAzimuth(lat, inc, azMin, azM
 %             [3*pi/2, 2*pi), the latter for retrograde orbits         [rad]
 %   azDesc    azimuth with the site on the descending (southbound) pass:
 %             azDesc = pi - azAsc, in [pi/2, 3*pi/2]                    [rad]
-%   safeAsc, safeDesc  true where that azimuth lies in the sector, ends
-%             included; false where there is no azimuth or no listed sector
+%   safeAsc, safeDesc  true where that azimuth lies in the safety sector, ends
+%             included; false where there is no azimuth or no listed safety
+%             sector
 %
 % Both azimuths exist where |lat| <= inc <= pi - |lat|; elsewhere the site
 % never lies under the orbit and both are NaN.
@@ -30,7 +31,8 @@ function [azAsc, azDesc, safeAsc, safeDesc] = launchAzimuth(lat, inc, azMin, azM
 % A ratio that exceeds 1 in magnitude by less than 1e-12 is treated as 1,
 % so that inc = |lat| computed in degrees still gives an azimuth.
 %
-% The sector is applied to the inertial azimuth, as in lsg.inclinationRange.
+% The safety sector is applied to the inertial azimuth, as in
+% lsg.inclinationRange.
 %
 % At a pole the azimuth is undefined (every direction is South or North)
 % and the function raises an error.
@@ -43,7 +45,7 @@ function [azAsc, azDesc, safeAsc, safeDesc] = launchAzimuth(lat, inc, azMin, azM
 %   [a, d] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43));
 %   rad2deg([a d])                              % 349.8 and 190.2, as printed
 %
-%   % From Vandenberg's sector, 152 to 202 deg, only the southbound launch:
+%   % Vandenberg's safety sector, 152 to 202 deg: only the southbound launch
 %   [~, ~, sa, sd] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43), deg2rad(152), deg2rad(202));
 %   [sa sd]                                     % 0 1
 

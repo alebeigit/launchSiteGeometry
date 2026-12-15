@@ -21,7 +21,7 @@ function w = launchWindows(sys, site, inc, raan, day)
 %            azimuth   inertial launch azimuth for that pass        [rad]
 %            safe      true when the azimuth lies in the site's
 %                      range-safety sector; false when it does not or
-%                      the site has no listed sector
+%                      the site has no listed safety sector
 %          Empty when the site never lies under the orbit
 %          (|lat| > inc or |lat| > pi - inc).
 %

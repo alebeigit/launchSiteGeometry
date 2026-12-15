@@ -15,10 +15,10 @@ function sys = loadSites(src)
 %   sys.earth       struct: mu [km^3/s^2], radius [km], omega [rad/s]
 %   sys.sites       table with one row per site, rows named after the site:
 %                     lat, lon      latitude and longitude           [rad]
-%                     azMin, azMax  allowed launch azimuths: the sector runs
-%                                   clockwise from azMin to azMax; NaN when
-%                                   the source lists no limits; both or
-%                                   neither given                   [rad]
+%                     azMin, azMax  allowed launch azimuths: the safety
+%                                   sector runs clockwise from azMin to
+%                                   azMax; NaN when the source lists no
+%                                   limits; both or neither given   [rad]
 %                     fullName, location, note   text (optional)
 %   sys.sources     where each number comes from (data files only)
 %   sys.angleUnit   "rad". It marks the output: passing it back to
@@ -27,7 +27,7 @@ function sys = loadSites(src)
 % CUSTOM SITES
 %   Copy the file in the data folder and edit it, or build the struct
 %   directly; sites may be a struct array or a table, angles in degrees.
-%   In a file, a site may leave out the optional fields and its sector.
+%   In a file, a site may leave out the optional fields and its safety sector.
 %
 % EXAMPLE
 %   sys = lsg.loadSites();

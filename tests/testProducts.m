@@ -11,7 +11,8 @@ testCase.TestData.sys = lsg.loadSites();
 end
 
 function sys = customSites(lat, azMin, azMax)
-% Sites at the given latitudes and sectors (degrees), named "s1", "s2", ...
+% Sites at the given latitudes and safety sectors (degrees), named "s1",
+% "s2", ...
 sys.earth = lsg.loadSites().earth;
 n = numel(lat);
 sys.sites = struct("name", cellstr(compose("s%d", 1:n)), "lat", num2cell(lat), ...
@@ -22,8 +23,8 @@ end
 % ------------------------------------------------ inclination range ----
 
 function testInclinationRangeMatchesSampling(testCase)
-% Every site of the data file: the limits from the sector ends and from
-% due East / due West agree with a dense sampling of the sector.
+% Every site of the data file: the limits from the safety sector ends and from
+% due East / due West agree with a dense sampling of the safety sector.
 sys = testCase.TestData.sys;
 r = lsg.inclinationRange(sys);
 verifyEqual(testCase, r.incMin, abs(r.lat));
@@ -42,8 +43,8 @@ end
 end
 
 function testInclinationRangeSectorShapes(testCase)
-% Full circle; sector through North; single azimuth; sector containing
-% both due East and due West (clockwise from 45 to 315 deg).
+% Full circle; safety sector through North; single azimuth; safety sector
+% containing both due East and due West (clockwise from 45 to 315 deg).
 sys = customSites([30 30 30 -30], [0 350 100 45], [360 45 100 315]);
 r = lsg.inclinationRange(sys);
 lat = deg2rad(30);
@@ -101,9 +102,9 @@ end
 end
 
 function testLaunchWindowsSafe(testCase)
-% The pass inside the sector: from Baikonur (340 to 90 deg) into 51.6 deg
-% the ascending one, 63.4 deg; from Vandenberg (152 to 202 deg) into 98.43
-% deg the descending one; from Yavne, without a listed sector, neither.
+% The pass inside the safety sector: from Baikonur (340 to 90 deg) into 51.6
+% deg the ascending one, 63.4 deg; from Vandenberg (152 to 202 deg) into 98.43
+% deg the descending one; from Yavne, without a listed safety sector, neither.
 sys = testCase.TestData.sys;
 day = datetime(2026, 12, 13);
 cases = {"Baikonur", 51.6, "ascending"; "Vandenberg", 98.43, "descending"; "Yavne", 51.6, "none"};
@@ -111,7 +112,8 @@ for k = 1:height(cases)
     w = lsg.launchWindows(sys, cases{k, 1}, deg2rad(cases{k, 2}), 1, day);
     verifyEqual(testCase, w.safe, w.pass == cases{k, 3}, cases{k, 1});
 end
-% Due East, at the end of the sector: safe whether East opens or closes it.
+% Due East, at the end of the safety sector: safe whether East opens or
+% closes it.
 sys = customSites([30 30 30], [90 340 100], [190 90 190]);
 for k = 1:3
     w = lsg.launchWindows(sys, "s" + k, acos(cos(deg2rad(30))), 1, day);

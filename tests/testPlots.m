@@ -380,8 +380,8 @@ verifyEqual(testCase, y("^circular"), 2 * sqrt(e.mu / rp) * sin(x/2), AbsTol=1e-
 verifyEqual(testCase, y("^GTO apogee$"), 2 * va * sin(x/2), AbsTol=1e-12);
 verifyNumElements(testCase, findall(ax, "Type", "line", "Marker", "none"), 2);
 % The dots lie at each site's lowest inclination: |lat| for Kourou, whose
-% sector contains due East, the sector's minimum for Vandenberg, whose
-% sector does not.
+% safety sector contains due East, the safety sector's minimum for
+% Vandenberg, whose safety sector does not.
 r = lsg.inclinationRange(sys, ["Kourou" "Vandenberg"]);
 dots = findall(ax, "Type", "line", "Marker", "o");
 x0 = unique(rmmissing([dots.XData]));
@@ -416,7 +416,7 @@ end
 
 function testPlotsWithCustomSites(testCase)
 % A custom struct without the sites of the default lists: each plot draws
-% the sites it has. A sector of 0 to 360 deg is the full circle.
+% the sites it has. A safety sector of 0 to 360 deg is the full circle.
 s.name  = "Custom";
 s.earth = testCase.TestData.sys.earth;
 s.sites = struct("name", {"A", "B"}, "lat", {30, -10}, "lon", {10, 120}, ...
@@ -431,7 +431,7 @@ verifyNumElements(testCase, findall(ax(2), "-regexp", "DisplayName", "^[AB] "), 
 
 ax = lsg.plotRangeSafety(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
 wedge = findall(ax, "Type", "patch");
-verifyNumElements(testCase, wedge, 1, "Only site A has a sector.");
+verifyNumElements(testCase, wedge, 1, "Only site A has a safety sector.");
 % The wedge of the full circle surrounds the site on every side.
 [x, y] = deal(wedge.XData - 10, wedge.YData - 30);
 verifyEqual(testCase, [min(x) < -10, max(x) > 10, min(y) < -10, max(y) > 10], true(1, 4));
@@ -461,8 +461,8 @@ drawnow;
 end
 
 function testAnimationSpecialCases(testCase)
-% A sector narrower than the sampling of the curve, at a site whose name
-% has an underscore; frames larger than the screen.
+% A safety sector narrower than the sampling of the curve, at a site whose
+% name has an underscore; frames larger than the screen.
 needsPlotAngleArc3d(testCase);
 file = tempname + ".gif";
 addTeardown(testCase, @delete, file);
@@ -494,7 +494,7 @@ end
 
 function testNormalAnimation(testCase)
 % Frames at the size asked; the figure closed; no warning for a site on
-% the equator (phi = 0, no angle to draw) without a sector, nor for a
+% the equator (phi = 0, no angle to draw) without a safety sector, nor for a
 % southern site.
 needsPlotAngleArc3d(testCase);
 file = tempname + ".gif";
@@ -511,7 +511,7 @@ verifyNumElements(testCase, findall(groot, "Type", "figure"), figures, ...
 s.name = "Test";  s.earth = testCase.TestData.sys.earth;
 s.sites = struct("name", "Equator", "lat", 0, "lon", 0, "azMin", NaN, "azMax", NaN);
 verifyWarningFree(testCase, @() lsg.animateNormal(s, "Equator", file, Azimuths=[0 pi/2], Size=[300 250]));
-% A southern site whose sector wraps through North.
+% A southern site whose safety sector wraps through North.
 verifyWarningFree(testCase, @() lsg.animateNormal(testCase.TestData.sys, "Woomera", file, ...
     Azimuths=[0 pi/2], Size=[300 250]));
 end

@@ -16,7 +16,7 @@ function ax = plotPlaneChange(sys, names, opts)
 % WHAT IS DRAWN
 %   The launcher enters the lowest inclination its site allows, iMin: |lat|,
 %   due East, if the range-safety sector contains due East or the site has
-%   no sector, else incMinSafe of lsg.inclinationRange. Reaching the
+%   no safety sector, else incMinSafe of lsg.inclinationRange. Reaching the
 %   equator then takes a plane change dInc = iMin, made with an impulse at
 %   a node (lsg.planeChangeDv), 2 v sin(dInc/2) at speed v:
 %   solid    in the circular parking orbit
@@ -45,7 +45,7 @@ end
 
 sys  = lsg.loadSites(sys);
 r    = lsg.inclinationRange(sys, names);
-iMin = max(r.incMin, r.incMinSafe).';                % NaN (no sector) is ignored
+iMin = max(r.incMin, r.incMinSafe).';                % NaN (no safety sector) is ignored
 e    = sys.earth;
 rp   = e.radius + opts.Altitude;
 rGeo = (e.mu / e.omega^2)^(1/3);                   % geostationary radius

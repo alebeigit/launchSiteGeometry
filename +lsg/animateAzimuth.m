@@ -81,7 +81,7 @@ h = gobjects(0);
 words = strings(0);
 if ~isnan(s.azMin)
     safe = sectorAzimuths(s.azMin, s.azMax);
-    cut  = find(isnan(safe));                      % two pieces if the sector runs through North
+    cut  = find(isnan(safe));                      % two pieces if it runs through North
     from = deg(safe([1, cut + 1]));
     to   = deg(safe([cut - 1, end]));
     % Opaque tint: a translucent one would not survive the 256 colors.
@@ -102,7 +102,7 @@ ylim(axC, [0 180]);  yticks(axC, 0:30:180);
 xlabel(axC, "inertial launch azimuth $\mathrm{Az}$ [deg]", st.text{:}, Color=st.ink);
 ylabel(axC, "inclination $i$ [deg]", st.text{:}, Color=st.ink);
 
-% The sector on the globe: a wedge in the site's horizontal plane, from
+% The safety sector on the globe: a wedge in the site's horizontal plane, from
 % azMin clockwise to azMax, in the tint of the band.
 [E, N, U] = lsg.topocentricFrame(s.lat, s.lon);
 if ~isnan(s.azMin)

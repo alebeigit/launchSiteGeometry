@@ -97,9 +97,9 @@ t = linspace(0, 2*pi, 361);
 plot3(ax, 1.003 * cos(t), 1.003 * sin(t), 0 * t, ":", Color=st.ink, LineWidth=0.75);
 
 % The disc where h turns, and the part of it that h sweeps over the
-% range-safety sector, in the tint of the sector of lsg.animateAzimuth.
+% range-safety sector, in the tint of the safety sector of lsg.animateAzimuth.
 % Two sectors of the disc that do not overlap: coplanar translucent
-% patches would fight in depth. Without a sector, the whole disc (no
+% patches would fight in depth. Without a safety sector, the whole disc (no
 % radius on its outline).
 sector = @(a1, span) [zeros(3, 1), R * normal(a1 + linspace(0, span, 180))];
 if isnan(s.azMin)
