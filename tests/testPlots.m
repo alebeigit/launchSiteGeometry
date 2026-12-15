@@ -367,19 +367,18 @@ end
 end
 
 function testPlaneChangeCurves(testCase)
-% At every angle: combined burn < burn of its own at apogee < parking
-% orbit. Small angles: the combined burn costs to second order,
-% va vGEO dInc^2 / (2 (vGEO - va)).
+% The two curves are 2 v sin(dInc/2), with the speed of the parking orbit
+% and of the transfer orbit's apogee; no other curve is drawn.
 sys = testCase.TestData.sys;
 ax  = lsg.plotPlaneChange(sys, Axes=axes(newFigure(testCase, [0 0 640 460])));
 y = @(word) findall(ax, "Type", "line", "-regexp", "DisplayName", word).YData;
-[leo, alone, combined] = deal(y("^circular"), y("alone$"), y("circularization"));
-verifyTrue(testCase, all(combined(2:end) < alone(2:end) & alone(2:end) < leo(2:end)));
-x  = deg2rad(findall(ax, "Type", "line", "DisplayName", "GTO apogee, alone").XData);
+x  = deg2rad(findall(ax, "Type", "line", "DisplayName", "GTO apogee").XData);
 e  = sys.earth;
 [rp, rGeo] = deal(e.radius + 200, (e.mu / e.omega^2)^(1/3));
 va = sqrt(2 * e.mu * rp / (rGeo * (rGeo + rp)));
-vGeo = sqrt(e.mu / rGeo);
+verifyEqual(testCase, y("^circular"), 2 * sqrt(e.mu / rp) * sin(x/2), AbsTol=1e-12);
+verifyEqual(testCase, y("^GTO apogee$"), 2 * va * sin(x/2), AbsTol=1e-12);
+verifyNumElements(testCase, findall(ax, "Type", "line", "Marker", "none"), 2);
 % The dots lie at each site's lowest inclination: |lat| for Kourou, whose
 % sector contains due East, the sector's minimum for Vandenberg, whose
 % sector does not.
@@ -390,7 +389,6 @@ for i0 = rad2deg([r.incMin(1) r.incMinSafe(2)])
     verifyLessThan(testCase, min(abs(x0 - i0)), 1e-9);
 end
 verifyGreaterThan(testCase, min(abs(x0 - rad2deg(r.incMin(2)))), 1);
-verifyEqual(testCase, combined(2) / (va * vGeo * x(2)^2 / (2 * (vGeo - va))), 1, RelTol=1e-3);
 end
 
 function testLaunchWindowsFigure(testCase)

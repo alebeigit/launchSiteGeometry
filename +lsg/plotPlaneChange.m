@@ -18,27 +18,20 @@ function ax = plotPlaneChange(sys, names, opts)
 %   due East, if the range-safety sector contains due East or the site has
 %   no sector, else incMinSafe of lsg.inclinationRange. Reaching the
 %   equator then takes a plane change dInc = iMin, made with an impulse at
-%   a node (lsg.planeChangeDv). Three ways:
-%   solid    in the circular parking orbit, speed v: 2 v sin(dInc/2)
+%   a node (lsg.planeChangeDv), 2 v sin(dInc/2) at speed v:
+%   solid    in the circular parking orbit
 %   dotted   at the apogee of the geostationary transfer orbit (perigee
-%            at Altitude, apogee at the geostationary radius), as a burn
-%            of its own: 2 va sin(dInc/2)
-%   dashed   at the same apogee, combined with the circularization burn:
-%            the extra cost over the coplanar burn vGEO - va,
-%            sqrt(va^2 + vGEO^2 - 2 va vGEO cos(dInc)) - (vGEO - va)
-%   dots     each site's iMin on the three curves
+%            at Altitude, apogee at the geostationary radius)
+%   dots     each site's iMin on the two curves
 %
 % A plane change costs in proportion to the speed, so it belongs at the
 % apogee, where the speed is about a fifth of the parking-orbit speed.
-% Combined with a burn that is needed anyway, it adds a velocity at right
-% angles to a large one and costs to second order in the angle. At 200 km:
-% from Kourou 14 m/s; from Baikonur 0.80 km/s, against 1.25 km/s for a
-% burn of its own at the same apogee and 6.1 km/s in the parking orbit.
+% From Baikonur, at 200 km: 1.25 km/s at apogee, 6.1 km/s in the parking
+% orbit.
 %
 % SOURCE
-%   Curtis (2005), Eq. (6.21), p. 291; Vallado (2013), Example 6-7,
-%   pp. 356-357 (combined maneuver); Tortora & Palli (2019), Sec. 3.8,
-%   pp. 72-73.
+%   Prussing & Conway (1993), Eq. (6.24); Tortora & Palli (2019),
+%   Sec. 3.8, pp. 72-73.
 %
 % EXAMPLE
 %   figure, lsg.plotPlaneChange(lsg.loadSites());
@@ -58,26 +51,24 @@ rp   = e.radius + opts.Altitude;
 rGeo = (e.mu / e.omega^2)^(1/3);                   % geostationary radius
 v    = sqrt(e.mu / rp);
 va   = sqrt(2 * e.mu * rp / (rGeo * (rGeo + rp))); % GTO apogee speed
-vGeo = sqrt(e.mu / rGeo);
 
 ax = opts.Axes;
 st = style();
 styleAxes(ax);
 
-cost = {@(d) lsg.planeChangeDv(v, v, d), @(d) lsg.planeChangeDv(va, va, d), ...
-        @(d) lsg.planeChangeDv(va, vGeo, d) - (vGeo - va)};
-words = [sprintf("circular orbit, %g km", opts.Altitude), "GTO apogee, alone", ...
-         "GTO apogee, with circularization (extra)"];
-dashes = ["-" ":" "--"];
+cost = @(u, d) lsg.planeChangeDv(u, u, d);
+speed = [v va];
+words = [sprintf("circular orbit, %g km", opts.Altitude), "GTO apogee"];
+dashes = ["-" ":"];
 xMax = max(70, 10 * ceil(rad2deg(max(iMin)) / 10));  % deg
 x = linspace(0, deg2rad(xMax), 2*xMax + 1);
 colors = siteColors(numel(names));
-for j = 1:3
-    plot(ax, rad2deg(x), cost{j}(x), dashes(j), Color=st.ink, LineWidth=1.25, DisplayName=words(j));
+for j = 1:2
+    plot(ax, rad2deg(x), cost(speed(j), x), dashes(j), Color=st.ink, LineWidth=1.25, DisplayName=words(j));
 end
 for k = 1:numel(names)
-    for j = 1:3
-        plot(ax, rad2deg(iMin(k)), cost{j}(iMin(k)), "o", MarkerSize=6, ...
+    for j = 1:2
+        plot(ax, rad2deg(iMin(k)), cost(speed(j), iMin(k)), "o", MarkerSize=6, ...
             MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, HandleVisibility="off");
     end
     plot(ax, NaN, NaN, "o", MarkerSize=6, MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, ...
@@ -88,6 +79,6 @@ xlim(ax, [0 xMax]);  xticks(ax, 0:10:xMax);
 xlabel(ax, "lowest inclination of the site = plane change $\Delta i$ to the equator [deg]", ...
     st.text{:}, Color=st.ink);
 ylabel(ax, "$\Delta v$ [km/s]", st.text{:}, Color=st.ink);
-% Top left is empty: every cost grows with the angle.
+% Top left is empty: both costs grow with the angle.
 legend(ax, st.small{:}, Location="northwest", Box="off", TextColor=st.ink);
 end
