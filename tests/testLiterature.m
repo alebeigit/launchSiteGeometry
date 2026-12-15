@@ -18,7 +18,11 @@ end
 function testCurtisExample6_10(testCase)
 % Curtis (2005), Example 6.10, p. 296: sun-synchronous orbit (i = 98.43
 % deg) from Vandenberg (34.5 deg N): A = 190.2 deg (south) or 349.8 deg.
-[azAsc, azDesc] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43));
+% Of the two, the site's sector in Vallado (2013), Table 6-2, 152 to 202
+% deg, allows the first.
+sector = testCase.TestData.sys.sites{"Vandenberg", ["azMin" "azMax"]};
+[azAsc, azDesc, safeAsc, safeDesc] = lsg.launchAzimuth(deg2rad(34.5), deg2rad(98.43), sector(1), sector(2));
+verifyEqual(testCase, [safeDesc safeAsc], [true false]);
 verifyEqual(testCase, rad2deg([azDesc azAsc]), [190.2 349.8], AbsTol=0.05);
 end
 

@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-15
+
+### Added
+
+- `lsg.launchAzimuth(lat, inc, azMin, azMax)` tells whether each of the two azimuths lies in the site's range-safety sector: outputs `safeAsc` and `safeDesc`.
+- `lsg.launchWindows` gives the same answer for each window, in the new column `safe`.
+
+### Changed
+
+- `lsg.plotRotationGain`, panel (a), draws the exact gain of each site over the inclinations it reaches, with the first-order gain as a dashed reference and an inset that enlarges the curves around 90°; before, it drew the first-order gain only.
+- An azimuth within 1e-6 rad of an end of a sector counts as inside it, so that round-off does not exclude a launch at the end itself.
+- The notes check the azimuths of Curtis (2005), Example 6.10, and the windows from Baikonur against the sectors.
+
+### Removed
+
+- **Breaking:** the output `feasible` of `lsg.launchAzimuth`. It repeated what the azimuths say: they are NaN where the site never reaches the inclination. Use `~isnan(azAsc)` instead.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
@@ -68,7 +85,8 @@ First public version.
 - Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
 - Example: the script that makes the README images.
 
-[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/alebeigit/launchSiteGeometry/releases/tag/v1.0.0

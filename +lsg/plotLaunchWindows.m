@@ -75,10 +75,11 @@ h = linspace(0, 24, 1441);
 ra = deg(mod(lsg.siderealTime(day0 + hours(h)) + lon, 2*pi));
 ra([diff(ra) < 0, false]) = NaN;
 plot(ax(1), h, ra, "-", Color=st.ink, LineWidth=1, DisplayName="right ascension of " + texName(site));
-[azAsc, azDesc, feasible] = lsg.launchAzimuth(lat, inc);
+[azAsc, azDesc] = lsg.launchAzimuth(lat, inc);
+reached = ~isnan(azAsc);                            % the site lies under the orbit
 passes = ["ascending" "descending"];
 colors = [st.accent; st.teal(4, :)];                % not the site colors of panel (b)
-for j = 1:2 * feasible
+for j = 1:2 * reached
     az = azAsc * (j == 1) + azDesc * (j == 2);
     [~, lamU] = lsg.siteInPlane(lat, az);
     t = w.time(w.pass == passes(j) | w.pass == "vertex");
@@ -97,7 +98,7 @@ xlabel(ax(1), "time of day [h, UTC] on " + string(day0, "yyyy-MM-dd"), st.text{:
 ylabel(ax(1), "right ascension [deg]", st.text{:}, Color=st.ink);
 none = ["" ": no window, $|\phi| > \min(i, 180^\circ - i)$"];
 title(ax(1), sprintf("(a) %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", texName(site), deg(inc), ...
-    deg(raan), none(2 - feasible)), st.text{:}, Color=st.ink, FontWeight="normal");
+    deg(raan), none(2 - reached)), st.text{:}, Color=st.ink, FontWeight="normal");
 legend(ax(1), st.small{:}, Location="southoutside", Box="off", TextColor=st.ink);
 
 % (b) Spacing of the two windows against latitude.

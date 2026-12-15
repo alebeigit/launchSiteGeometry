@@ -324,6 +324,48 @@ for name = names
 end
 end
 
+function testRotationGainCurves(testCase)
+% Panel (a): one curve per site, the exact gain over the inclinations the
+% site reaches, starting at its dot; dashed, the first-order gain. Panel (b)
+% is the difference of the two. The inset shows the same curves around 90 deg.
+sys = testCase.TestData.sys;
+names = ["Kourou" "Cape Canaveral" "Plesetsk"];
+ax = lsg.plotRotationGain(sys, names, Altitude=400, Parent=newFigure(testCase, [0 0 1200 420]));
+vEq = sys.earth.omega * sys.earth.radius;
+v   = sqrt(sys.earth.mu / (sys.earth.radius + 400));
+exact  = flipud(findall(ax(1), "Type", "line", "LineStyle", "-", "Tag", ""));   % in drawing order
+dots   = flipud(findall(ax(1), "Type", "line", "Marker", "o"));
+excess = flipud(findall(ax(2), "Type", "line", "LineStyle", "-"));
+verifyEqual(testCase, [numel(exact) numel(dots) numel(excess)], [3 3 3]);
+for k = 1:3
+    lat = sys.sites{names(k), "lat"};
+    inc = deg2rad(exact(k).XData);
+    verifyEqual(testCase, inc([1 end]), [abs(lat) pi - abs(lat)], AbsTol=1e-12);
+    gain = v - sqrt(v^2 - 2*v*vEq*cos(inc) + (vEq*cos(lat))^2);        % Eq. (13)
+    verifyEqual(testCase, exact(k).YData, 1000 * gain, AbsTol=1e-6);
+    verifyEqual(testCase, [dots(k).XData dots(k).YData], [exact(k).XData(1) exact(k).YData(1)], AbsTol=1e-6);
+    verifyEqual(testCase, excess(k).YData, 1000 * (gain - vEq * cos(inc)), AbsTol=1e-6);
+end
+first = findall(ax(1), "Type", "line", "LineStyle", "--", "Tag", "");
+verifyEqual(testCase, first.YData, 1000 * vEq * cosd(first.XData), AbsTol=1e-9);
+
+% Inset: read back through its frame and the rectangle it enlarges.
+frames = findall(ax(1), "Type", "rectangle", "Tag", "inset");
+white  = arrayfun(@(h) isequal(h.FaceColor, [1 1 1]), frames);
+[to, from] = deal(frames(white).Position, frames(~white).Position);
+zoomed = flipud(findall(ax(1), "Type", "line", "LineStyle", "-", "Tag", "inset"));
+zoomed = zoomed(arrayfun(@(h) numel(h.XData) > 2, zoomed));        % not the two guide lines
+verifyEqual(testCase, numel(zoomed), 3);
+for k = 1:3
+    inc = from(1) + (zoomed(k).XData - to(1)) / to(3) * from(3);
+    g   = from(2) + (zoomed(k).YData - to(2)) / to(4) * from(4);
+    lat = sys.sites{names(k), "lat"};
+    verifyEqual(testCase, inc([1 end]), [87 93], AbsTol=1e-9);
+    verifyEqual(testCase, g, 1000 * (v - sqrt(v^2 - 2*v*vEq*cosd(inc) + (vEq*cos(lat))^2)), AbsTol=1e-6);
+    verifyTrue(testCase, all(g > from(2) & g < from(2) + from(4)));
+end
+end
+
 function testPlaneChangeCurves(testCase)
 % At every angle: combined burn < burn of its own at apogee < parking
 % orbit. Small angles: the combined burn costs to second order,

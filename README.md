@@ -76,6 +76,7 @@ e = sys.earth;
 
 % 4. Launch windows from Baikonur into i = 51.6 deg, node at 120 deg, on one day
 w = lsg.launchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13))
+% w.safe: is the azimuth in the site's range-safety sector? Here only for the ascending pass
 
 % 5. Figures
 figure;  lsg.plotGlobe(sys, "Cape Canaveral", deg2rad(45));   % needs plotAngleArc3d
@@ -114,7 +115,7 @@ The kernel starts the MATLAB installed on the computer. If MATLAB is licensed on
 
 In scope:
 
-- inclination from latitude and azimuth, and the two azimuths that give an inclination;
+- inclination from latitude and azimuth, and the two azimuths that give an inclination, each checked against the site's range-safety sector;
 - the inclinations a site reaches, without and with its range-safety sector;
 - the speed gained from the Earth's rotation, exact and to second order, and the Earth-fixed azimuth;
 - the ground track of a circular orbit entered above a site;
@@ -154,10 +155,10 @@ data/
   launch_sites.json         Earth constants and 22 launch sites, 18 with a range-safety sector, with sources
   coastlines.json           coastlines of the maps and globes (Natural Earth, public domain)
 tests/
-  testKernels.m             identities and unit tests of the kernels and the loader (15 tests)
-  testProducts.m            reachable inclinations, sidereal time, launch windows (6 tests)
+  testKernels.m             identities and unit tests of the kernels and the loader (16 tests)
+  testProducts.m            reachable inclinations, sidereal time, launch windows (7 tests)
   testLiterature.m          published examples and tables, reproduced (5 tests)
-  testPlots.m               the figures, their legends and labels, the animations (18 tests)
+  testPlots.m               the figures, their legends and labels, the animations (19 tests)
 examples/
   exportReadmeImages.m      saves the images of this README
   exportCover.m             saves the cover and the repository's social preview
@@ -193,14 +194,14 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.loadSites(src)` | file name, path or struct (default: `launch_sites.json`) | `sys`: Earth constants, table of sites |
 | `lsg.topocentricFrame(lat, lon)` | numbers or arrays | `[E, N, U]`, 3 × n |
 | `lsg.inclination(lat, az)` | numbers or arrays | `inc` |
-| `lsg.launchAzimuth(lat, inc)` | numbers or arrays | `[azAsc, azDesc, feasible]` |
+| `lsg.launchAzimuth(lat, inc, azMin, azMax)` | numbers or arrays; the sector only for the last two outputs | `[azAsc, azDesc, safeAsc, safeDesc]` |
 | `lsg.siteInPlane(lat, az)` | numbers or arrays | `[u, lamU]` |
 | `lsg.rotationGain(lat, az, v, vEq)` | numbers or arrays | `[gain, azRel, vRel]` |
 | `lsg.groundTrack(lat0, lon0, az, t, n, omega)` | site, azimuth, times, mean motion, rotation rate | `[lat, lon]` |
 | `lsg.planeChangeDv(v1, v2, dInc)` | numbers or arrays | `dv` |
 | `lsg.siderealTime(t)` | `datetime` (UTC) | `theta` |
 | `lsg.inclinationRange(sys, names)` | sites | table: `lat, incMin, incMax, incMinSafe, incMaxSafe` |
-| `lsg.launchWindows(sys, site, inc, raan, day)` | one site, one orbit plane, one UTC day | table: `time, pass, azimuth` |
+| `lsg.launchWindows(sys, site, inc, raan, day)` | one site, one orbit plane, one UTC day | table: `time, pass, azimuth, safe` |
 | `lsg.plotGlobe(sys, site, az, Axes=, View=)` | one site, one or more azimuths | axes |
 | `lsg.plotAzimuthCurves(sys, names, Axes=)` | sites | axes |
 | `lsg.plotReachMap(sys, names, Axes=)` | sites | axes |
@@ -229,6 +230,8 @@ The sites and their sectors come from Vallado (2013), Table 6-2. Dombarovsky, Ha
 A sector runs clockwise from `azMin` to `azMax`. It limits the Earth-fixed azimuth, the direction flown over the ground; as Vallado does to compute the inclination limits of his table, the library applies it to the inertial azimuth, which differs by a few degrees. This shifts the limits to higher inclinations by 2° to 3°: read as Earth-fixed headings on a 200 km orbit, the same sectors give at most 60.1° instead of 62.3° from Cape Canaveral, and 65.3° to 105.8° instead of 67.3° to 107.9° from Vandenberg.
 
 The inclination limits printed in that table are not stored: `lsg.inclinationRange` computes them from the latitude and the sector, and for three sites (San Marco, Sriharikota, Xichang) the printed limits do not follow from the printed sectors. Sriharikota's sector, 100° to 290°, is not plausible: it contains due South, over Sri Lanka, and due West, over India; it is kept as printed and left out of the figures. The signs of Alcantara's latitude and Hammaguira's longitude are corrected (the table prints them as North and East), and Kwajalein's minimum azimuth, printed as −15°, is stored as 345°; the file's notes record each change.
+
+`lsg.launchAzimuth` and `lsg.launchWindows` tell which azimuths lie in the sector (`safeAsc`, `safeDesc`; column `safe`). For a site without one the answer is false: no listed sector contains the azimuth, not that the launch is forbidden.
 
 A custom file or struct with the same fields can be passed to `lsg.loadSites`. The text fields are optional, and a site without a sector gives neither `azMin` nor `azMax`.
 
@@ -266,14 +269,14 @@ From the repository folder, with plotAngleArc3d on the path:
 results = runtests("tests")
 ```
 
-44 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 38 pass; on GitHub Actions they fail instead.
+47 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 41 pass; on GitHub Actions they fail instead.
 
 | File | What is checked |
 |---|---|
-| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; (20) and (21) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; the frame; the data loader, with incomplete and invalid custom sites |
-| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns) |
-| `testProducts.m` | the reachable inclinations against dense sampling of the sector, for every sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it |
-| `testPlots.m` | no legend or label covers a curve, marker or reference line, nor leaves MATLAB's default window; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, plane-change curves and window dots equal the kernels; the animations write their frames at the size asked, also beyond the screen's; site names with special characters, a site at a pole and a very narrow sector |
+| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; the azimuths inside and outside the sector, its ends included; (20) and (21) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; the frame; the data loader, with incomplete and invalid custom sites |
+| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths, and the one Vandenberg's sector allows); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns) |
+| `testProducts.m` | the reachable inclinations against dense sampling of the sector, for every sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it; which windows lie in the sector |
+| `testPlots.m` | no legend or label covers a curve, marker or reference line, nor leaves MATLAB's default window; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, rotation-gain and plane-change curves and window dots equal the kernels; the animations write their frames at the size asked, also beyond the screen's; site names with special characters, a site at a pole and a very narrow sector |
 
 ## Figures
 

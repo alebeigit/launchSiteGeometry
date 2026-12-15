@@ -19,6 +19,9 @@ function w = launchWindows(sys, site, inc, raan, day)
 %                      site is at the highest point of the track
 %                      (|lat| = inc or pi - inc: one window per pass)
 %            azimuth   inertial launch azimuth for that pass        [rad]
+%            safe      true when the azimuth lies in the site's
+%                      range-safety sector; false when it does not or
+%                      the site has no listed sector
 %          Empty when the site never lies under the orbit
 %          (|lat| > inc or |lat| > pi - inc).
 %
@@ -62,11 +65,13 @@ omega = sys.earth.omega;
 assert(sin(inc) > 1e-9, "lsg:launchWindows:equatorial", ...
     "An equatorial orbit has no node: from an equatorial site every time is a window, from any other none.");
 
-[azAsc, azDesc, feasible] = lsg.launchAzimuth(lat, inc);
+[azAsc, azDesc, safeAsc, safeDesc] = lsg.launchAzimuth(lat, inc, ...
+    sys.sites{site, "azMin"}, sys.sites{site, "azMax"});
 azimuth = [azAsc; azDesc];
+safe    = [safeAsc; safeDesc];
 pass    = ["ascending"; "descending"];
 if abs(azAsc - azDesc) < 1e-6                  % site at the vertex of the track
-    [azimuth, pass] = deal(azAsc, "vertex");
+    [azimuth, safe, pass] = deal(azAsc, safeAsc, "vertex");
 end
 
 % Seconds after midnight when the Greenwich sidereal time is right.
@@ -74,11 +79,12 @@ day0 = dateshift(day, "start", "day");
 [~, lamU] = lsg.siteInPlane(lat, azimuth);
 first = mod(raan + lamU - lon - lsg.siderealTime(day0), 2*pi) / omega;
 s     = [first; first + 2*pi/omega];           % next return to the plane
-keep  = s < 86400 & feasible;
+keep  = s < 86400;                             % false for NaN: no azimuth
 
 pass2 = [pass; pass];
 az2   = [azimuth; azimuth];
-w = table(day0 + seconds(s(keep)), pass2(keep), az2(keep), ...
-    VariableNames=["time" "pass" "azimuth"]);
+safe2 = [safe; safe];
+w = table(day0 + seconds(s(keep)), pass2(keep), az2(keep), safe2(keep), ...
+    VariableNames=["time" "pass" "azimuth" "safe"]);
 w = sortrows(w, "time");
 end

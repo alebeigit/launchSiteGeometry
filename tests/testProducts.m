@@ -100,6 +100,25 @@ for k = 1:height(cases)
 end
 end
 
+function testLaunchWindowsSafe(testCase)
+% The pass inside the sector: from Baikonur (340 to 90 deg) into 51.6 deg
+% the ascending one, 63.4 deg; from Vandenberg (152 to 202 deg) into 98.43
+% deg the descending one; from Yavne, without a listed sector, neither.
+sys = testCase.TestData.sys;
+day = datetime(2026, 12, 13);
+cases = {"Baikonur", 51.6, "ascending"; "Vandenberg", 98.43, "descending"; "Yavne", 51.6, "none"};
+for k = 1:height(cases)
+    w = lsg.launchWindows(sys, cases{k, 1}, deg2rad(cases{k, 2}), 1, day);
+    verifyEqual(testCase, w.safe, w.pass == cases{k, 3}, cases{k, 1});
+end
+% Due East, at the end of the sector: safe whether East opens or closes it.
+sys = customSites([30 30 30], [90 340 100], [190 90 190]);
+for k = 1:3
+    w = lsg.launchWindows(sys, "s" + k, acos(cos(deg2rad(30))), 1, day);
+    verifyTrue(testCase, all(w.pass == "vertex") && all(w.safe == (k < 3)));
+end
+end
+
 function testLaunchWindowsTimeZone(testCase)
 % A datetime with a time zone stands for its instant: the windows are
 % those of its UTC day, in UTC. Midnight in New York on 8 March 2026 (the

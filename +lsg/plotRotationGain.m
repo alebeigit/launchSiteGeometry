@@ -17,14 +17,16 @@ function ax = plotRotationGain(sys, names, opts)
 %   ax        the three axes, [a b c]
 %
 % WHAT IS DRAWN
-%   (a) the first-order gain vEq cos(i), vEq = omega R = 465 m/s, against the
-%       inclination; dots: each site's due-East launch (i = |lat|), the
-%       largest gain of the site, whether or not its range-safety sector
-%       allows it, where the first-order term is exact. At this scale
-%       the exact gain lsg.rotationGain cannot be told from it.
-%   (b) exact minus first-order gain for each site over its reachable
-%       inclinations: zero due East and due West, at most vEq^2/(2v)
-%       (about 14 m/s) in magnitude. This is the only effect of latitude:
+%   (a) the exact gain, lsg.rotationGain, against the inclination, for each
+%       site over the inclinations it reaches; dashed, the first-order
+%       gain vEq cos(i), vEq = omega R = 465 m/s. Dots, where the curves
+%       start: the due-East launch (i = |lat|), the largest gain of the
+%       site, whether or not its range-safety sector allows it. The
+%       curves nearly coincide: they are translucent, and the inset
+%       enlarges them around the polar orbits, from 87 to 93 deg.
+%   (b) exact minus first-order gain, the curves of (a) minus the dashed
+%       one: zero due East and due West, at most vEq^2/(2v) (about
+%       14 m/s) in magnitude. This is the only effect of latitude:
 %       a given orbit gains almost the same from any site that reaches it.
 %   (c) Earth-fixed minus inertial azimuth, azRel - az, against the
 %       inertial azimuth: the launcher aims this far off the inertial
@@ -63,22 +65,26 @@ end
 
 inc = linspace(0, pi, 361);
 az  = linspace(0, 2*pi, 721);
-plot(ax(1), deg(inc), 1000 * vEq * cos(inc), "-", Color=st.ink, LineWidth=1, ...
+plot(ax(1), deg(inc), 1000 * vEq * cos(inc), "--", Color=st.ink, LineWidth=0.5, ...
     DisplayName="$v_\mathrm{eq} \cos i$");
 colors = siteColors(numel(names));
 for k = 1:numel(names)
-    plot(ax(1), deg(abs(lat(k))), 1000 * vEq * cos(lat(k)), "o", MarkerSize=6, ...
-        MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, ...
-        DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(lat(k))));
     i = linspace(abs(lat(k)), pi - abs(lat(k)), 241);       % reachable inclinations
     if abs(lat(k)) < pi/2                      % a pole does not move, and has no azimuths
         gain = lsg.rotationGain(lat(k), lsg.launchAzimuth(lat(k), i), v, vEq);
+        plot(ax(1), deg(i), 1000 * gain, Color=[colors(k, :) 0.7], LineWidth=0.75, ...
+            HandleVisibility="off");               % translucent: the curves nearly coincide
         plot(ax(2), deg(i), 1000 * (gain - vEq * cos(i)), Color=colors(k, :), LineWidth=1.25);
     end
     [~, azRel] = lsg.rotationGain(lat(k), az, v, vEq);
     plot(ax(3), deg(az), deg(mod(azRel - az + pi, 2*pi) - pi), Color=colors(k, :), LineWidth=1.25);
 end
 xline(ax(3), [90 270], ":", Color=st.ink);
+for k = 1:numel(names)                             % dots in front of every curve
+    plot(ax(1), deg(abs(lat(k))), 1000 * vEq * cos(lat(k)), "o", MarkerSize=6, ...
+        MarkerFaceColor=colors(k, :), MarkerEdgeColor=st.ink, ...
+        DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(lat(k))));
+end
 
 for k = 1:2
     xlim(ax(k), [0 180]);  xticks(ax(k), 0:30:180);
@@ -92,6 +98,40 @@ xlim(ax(3), [0 360]);  xticks(ax(3), 0:45:360);
 xlabel(ax(3), "inertial launch azimuth $\mathrm{Az}$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax(3), "Earth-fixed minus inertial azimuth [deg]", st.text{:}, Color=st.ink);
 
+drawInset(ax(1), lat(abs(lat) < pi/2), colors(abs(lat) < pi/2, :), v, vEq, st);
 lg = legend(ax(1), st.small{:}, Orientation="horizontal", NumColumns=7, Box="off", TextColor=st.ink);
 lg.Layout.Tile = "north";
+end
+
+function drawInset(ax, lat, colors, v, vEq, st)
+% The curves of panel (a) from 87 to 93 deg, enlarged in its empty corner.
+% Drawn in the data units of ax, so that it keeps its place at any size.
+hidden = {"HandleVisibility", "off", "Tag", "inset"};
+i     = linspace(87, 93, 61);
+first = 1000 * vEq * cosd(i);
+gain  = zeros(numel(lat), numel(i));
+for k = 1:numel(lat)
+    gain(k, :) = 1000 * lsg.rotationGain(lat(k), lsg.launchAzimuth(lat(k), deg2rad(i)), v, vEq);
+end
+y   = 10 * [floor(min([gain(:); first(:)]) / 10), ceil(max(first) / 10)];    % range shown [m/s]
+box = [24 -415 54 335];                                % [left bottom width height] in ax
+X = @(i) box(1) + (i - 87) / 6 * box(3);
+Y = @(g) box(2) + (g - y(1)) / diff(y) * box(4);
+
+rectangle(ax, hidden{:}, Position=[87 y(1) 6 diff(y)], EdgeColor=st.ink, LineWidth=0.5);
+plot(ax, [box(1)+box(3) 87], [box(2)+box(4) y(2)], "-", [box(1)+box(3) 87], [box(2) y(1)], "-", hidden{:}, ...
+    Color=[st.ink 0.4], LineWidth=0.5);
+rectangle(ax, hidden{:}, Position=box, FaceColor="w", EdgeColor=st.ink, LineWidth=0.5);
+plot(ax, X([87 93]), Y([0 0]), ":", hidden{:}, Color=st.ink, LineWidth=0.5);
+plot(ax, X(i), Y(first), "--", hidden{:}, Color=st.ink, LineWidth=0.5);
+for k = 1:numel(lat)
+    plot(ax, X(i), Y(gain(k, :)), "-", hidden{:}, Color=[colors(k, :) 0.7], LineWidth=1);
+end
+for t = [87 90 93]
+    text(ax, X(t), box(2) - 14, string(t), st.small{:}, hidden{:}, Color=st.ink, ...
+        HorizontalAlignment="center", VerticalAlignment="top");
+end
+for t = [y(1) 0 y(2)]
+    text(ax, box(1) - 2, Y(t), string(t), st.small{:}, hidden{:}, Color=st.ink, HorizontalAlignment="right");
+end
 end

@@ -101,9 +101,8 @@ end
 function testLaunchAzimuthInvertsInclination(testCase)
 d = testCase.TestData;
 inc = lsg.inclination(d.lat, d.az);
-[azAsc, azDesc, feasible] = lsg.launchAzimuth(d.lat, inc);
+[azAsc, azDesc] = lsg.launchAzimuth(d.lat, inc);
 
-verifyTrue(testCase, all(feasible));
 verifyEqual(testCase, lsg.inclination(d.lat, azAsc),  inc, AbsTol=1e-9);
 verifyEqual(testCase, lsg.inclination(d.lat, azDesc), inc, AbsTol=1e-9);
 verifyTrue(testCase, all(cos(azAsc) >= -1e-12 & cos(azDesc) <= 1e-12), ...
@@ -117,21 +116,52 @@ end
 function testLaunchAzimuthLimits(testCase)
 for lat = deg2rad([28.5 -28.5])
     % Boundaries: one azimuth, due East (prograde) or due West (retrograde).
-    [a, b, f] = lsg.launchAzimuth(lat, abs(lat));
-    verifyTrue(testCase, f);
+    [a, b] = lsg.launchAzimuth(lat, abs(lat));
     verifyEqual(testCase, [a b], [pi/2 pi/2], AbsTol=1e-6);
-    [a, b, f] = lsg.launchAzimuth(lat, pi - abs(lat));
-    verifyTrue(testCase, f);
+    [a, b] = lsg.launchAzimuth(lat, pi - abs(lat));
     verifyEqual(testCase, [a b], [3*pi/2 3*pi/2], AbsTol=1e-6);
     % Outside the boundaries: no azimuth.
-    [a, b, f] = lsg.launchAzimuth(lat, [abs(lat) - 1e-6, pi - abs(lat) + 1e-6, 0]);
-    verifyFalse(testCase, any(f));
+    [a, b] = lsg.launchAzimuth(lat, [abs(lat) - 1e-6, pi - abs(lat) + 1e-6, 0]);
     verifyTrue(testCase, all(isnan([a b])));
 end
 verifyError(testCase, @() lsg.launchAzimuth(pi/2, 1), "lsg:launchAzimuth:pole");
 % An unknown latitude gives no azimuth, not the pole error.
-[a, b, f] = lsg.launchAzimuth(NaN, 1);
-verifyTrue(testCase, isnan(a) && isnan(b) && ~f);
+[a, b] = lsg.launchAzimuth(NaN, 1);
+verifyTrue(testCase, isnan(a) && isnan(b));
+end
+
+function testLaunchAzimuthSafe(testCase)
+% Azimuths 45 and 135 deg, in turn inside and outside the sectors: both, one,
+% none; a sector through North; the full circle; no sector.
+lat = deg2rad(28.5);
+inc = lsg.inclination(lat, pi/4);
+azMin = deg2rad([40  40  90 200 350   0 NaN]);
+azMax = deg2rad([140 90 140 300  50 360 NaN]);
+[~, ~, sa, sd] = lsg.launchAzimuth(lat, inc, azMin, azMax);
+verifyEqual(testCase, sa, logical([1 1 0 0 1 1 0]));
+verifyEqual(testCase, sd, logical([1 0 1 0 0 1 0]));
+
+% An inclination the site never reaches: no azimuth, hence none allowed.
+[~, ~, sa, sd] = lsg.launchAzimuth(lat, deg2rad([10 170]), 0, 2*pi);
+verifyFalse(testCase, any([sa sd]));
+
+% Every site of the data file: the limits of lsg.inclinationRange are
+% reached inside the sector (ends included), and nothing beyond them is.
+sys = lsg.loadSites();
+r = lsg.inclinationRange(sys);
+listed = ~isnan(r.incMinSafe);
+safe = @(inc) anySafe(r.lat, inc, sys.sites.azMin, sys.sites.azMax);
+verifyEqual(testCase, safe(r.incMinSafe), listed);
+verifyEqual(testCase, safe(r.incMaxSafe), listed);
+verifyFalse(testCase, any(safe(r.incMinSafe - 1e-3) | safe(r.incMaxSafe + 1e-3)));
+
+% The sector is needed when the two flags are asked for.
+verifyError(testCase, @() anySafe(lat, inc), "MATLAB:minrhs");
+end
+
+function tf = anySafe(varargin)
+[~, ~, sa, sd] = lsg.launchAzimuth(varargin{:});
+tf = sa | sd;
 end
 
 % ------------------------------------------------ site in plane --------
