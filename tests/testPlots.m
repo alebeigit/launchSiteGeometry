@@ -38,7 +38,7 @@ function n = coveredPoints(ax)
 % that lie under its legend or under one of its text labels. Lines are
 % sampled between vertices, so a box between two vertices is caught.
 % Comparison in pixels, relative to the axes.
-pos = getpixelposition(ax, true);
+pos = plotBox(ax);
 toPixels = @(x, y) [(x - ax.XLim(1)) / diff(ax.XLim) * pos(3), ...
                     (y - ax.YLim(1)) / diff(ax.YLim) * pos(4)];
 P = zeros(0, 2);
@@ -78,6 +78,18 @@ end
 n = 0;
 for b = boxes.'
     n = n + nnz(P(:, 1) > b(1) & P(:, 1) < b(1) + b(3) & P(:, 2) > b(2) & P(:, 2) < b(2) + b(4));
+end
+end
+
+function pos = plotBox(ax)
+% Pixels [left bottom width height] where 2D axes ax are drawn. With a fixed
+% data aspect ratio (the map) that is less than their Position: the largest
+% box of that ratio, centered in it.
+pos = getpixelposition(ax, true);
+if ax.DataAspectRatioMode == "manual"
+    sides = [diff(ax.XLim) diff(ax.YLim)] ./ ax.DataAspectRatio(1:2);
+    sides = sides * min(pos(3:4) ./ sides);
+    pos = [pos(1:2) + (pos(3:4) - sides) / 2, sides];
 end
 end
 
@@ -121,10 +133,12 @@ for k = 1:3
     verifyEqual(testCase, coveredPoints(ax(k)), 0, "plotRotationGain, panel " + k);
 end
 
-fig = newFigure(testCase, [0 0 760 520]);
-ax = lsg.plotRangeSafety(sys, Axes=axes(fig));
-drawnow;
-verifyEqual(testCase, coveredPoints(ax), 0, "plotRangeSafety");
+for height = [520 760]                % the map is also drawn in a square window
+    fig = newFigure(testCase, [0 0 760 height]);
+    ax = lsg.plotRangeSafety(sys, Axes=axes(fig)); %#ok<LAXES>
+    drawnow;
+    verifyEqual(testCase, coveredPoints(ax), 0, "plotRangeSafety");
+end
 
 fig = newFigure(testCase, [0 0 640 460]);
 ax = lsg.plotPlaneChange(sys, Axes=axes(fig));
@@ -152,7 +166,7 @@ for k = 1:numel(plots)
     drawnow;
     verifyEqual(testCase, coveredPoints(ax), 0, name);
     boxes = getpixelposition(ax.Legend, true);
-    origin = getpixelposition(ax, true);
+    origin = plotBox(ax);
     for h = findall(ax, "Type", "text").'
         h.Units = "pixels";
         boxes = [boxes; h.Extent + [origin(1:2) 0 0]]; %#ok<AGROW>
