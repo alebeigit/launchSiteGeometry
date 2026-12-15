@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
 ### Added
 
 - `tests/testLiterature.m`: Curtis (2005), Example 6.10 and Problem 6.30, and Vallado (2013), Table 6-2 and Examples 6-4 and 6-7, reproduced in the tests.
@@ -66,6 +68,7 @@ First public version.
 - Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
 - Example: the script that makes the README images.
 
-[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/alebeigit/launchSiteGeometry/releases/tag/v1.0.0
