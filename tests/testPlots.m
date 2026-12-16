@@ -392,26 +392,33 @@ verifyGreaterThan(testCase, min(abs(x0 - rad2deg(r.incMin(2)))), 1);
 end
 
 function testLaunchWindowsFigure(testCase)
-% (a) the dots are the windows of lsg.launchWindows, on the site's
-% right-ascension line; (b) the site's dot is their spacing.
+% (a) the dots are the windows of lsg.launchWindows: on the path of the
+% site, on the trace of the plane, and where the site is at that time;
+% (b) the site's dot is the shorter time between them. Orbits prograde and
+% retrograde, sites North and South.
 sys = testCase.TestData.sys;
-[inc, raan, day] = deal(deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13));
-ax = lsg.plotLaunchWindows(sys, "Baikonur", inc, raan, day, Parent=newFigure(testCase, [0 0 1000 420]));
-w  = lsg.launchWindows(sys, "Baikonur", inc, raan, day);
-dots = findall(ax(1), "Type", "line", "Marker", "o");
-x  = sort(cellfun(@double, get(dots, "XData")));
-verifyEqual(testCase, x, sort(hours(w.time - day)), AbsTol=1e-9);
-% launchWindows turns the Earth at sys.earth.omega (WGS-84, 7.292115e-5
-% rad/s); Vallado's sidereal-time polynomial runs at 7.2921158553e-5.
-% After a few hours the two differ by ~1e-5 deg, a few milliseconds.
-ra = mod(lsg.siderealTime(w.time) + sys.sites{"Baikonur", "lon"}, 2*pi);
-yDots = cellfun(@double, get(dots, "YData"));
-verifyEqual(testCase, sort(yDots), sort(rad2deg(ra)), AbsTol=1e-4);
+[raan, day] = deal(deg2rad(120), datetime(2026, 12, 13));
+cases = {"Baikonur", 51.6; "Woomera", 51.6; "Vandenberg", 98.43};
+for k = 1:height(cases)
+    [name, inc] = deal(cases{k, 1}, deg2rad(cases{k, 2}));
+    [lat, lon] = deal(sys.sites{name, "lat"}, sys.sites{name, "lon"});
+    ax = lsg.plotLaunchWindows(sys, name, inc, raan, day, Parent=newFigure(testCase, [0 0 1000 460]));
+    w  = lsg.launchWindows(sys, name, inc, raan, day);
+    dots = findall(ax(1), "Type", "line", "Marker", "o");
+    x = sort(cellfun(@double, get(dots, "XData")));
+    y = cellfun(@double, get(dots, "YData"));
+    verifyEqual(testCase, y, rad2deg([lat; lat]), AbsTol=1e-9);
+    verifyEqual(testCase, sind(x), tan(lat) / tan(inc) * [1; 1], AbsTol=1e-9);      % on the trace
+    % launchWindows turns the Earth at sys.earth.omega (WGS-84, 7.292115e-5
+    % rad/s); Vallado's sidereal-time polynomial runs at 7.2921158553e-5.
+    % After a few hours the two differ by ~1e-5 deg, a few milliseconds.
+    ra = mod(lsg.siderealTime(w.time) + lon - raan, 2*pi);
+    verifyEqual(testCase, x, sort(rad2deg(ra)), AbsTol=1e-4);
 
-dot = findall(ax(2), "Type", "line", "DisplayName", "Baikonur ($46.0^\circ$)");
-tAsc  = w.time(w.pass == "ascending");
-tDesc = w.time(w.pass == "descending");
-verifyEqual(testCase, dot.YData, hours(tDesc(1) - tAsc(1)), AbsTol=1e-6);
+    dot = findall(ax(2), "Type", "line", "-regexp", "DisplayName", "^" + name);
+    gap = hours(w.time(2) - w.time(1));
+    verifyEqual(testCase, dot.YData, min(gap, 2*pi/sys.earth.omega/3600 - gap), AbsTol=1e-6);
+end
 end
 
 function testPlotsWithCustomSites(testCase)
@@ -430,7 +437,7 @@ ax = lsg.plotLaunchWindows(s, "A", deg2rad(51.6), 1, datetime(2026, 12, 13), ...
 verifyNumElements(testCase, findall(ax(2), "-regexp", "DisplayName", "^[AB] "), 2);
 
 ax = lsg.plotRangeSafety(s, Axes=axes(newFigure(testCase, [0 0 760 520])));
-wedge = findall(ax, "Type", "patch");
+wedge = findall(ax, "Type", "patch", "-not", "Tag", "arrowhead");
 verifyNumElements(testCase, wedge, 1, "Only site A has a safety sector.");
 % The wedge of the full circle surrounds the site on every side.
 [x, y] = deal(wedge.XData - 10, wedge.YData - 30);

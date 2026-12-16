@@ -1,5 +1,5 @@
 function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
-%PLOTLAUNCHWINDOWS Launch windows of one day, and how they merge with latitude.
+%PLOTLAUNCHWINDOWS Why a site has two launch windows a day, and how far apart they are.
 %
 %   ax = lsg.plotLaunchWindows(sys, site, inc, raan, day)
 %   ax = lsg.plotLaunchWindows(..., Sites=names, Parent=...)
@@ -22,19 +22,25 @@ function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
 %   ax      the two axes, [a b]
 %
 % WHAT IS DRAWN
-%   (a) right ascension of the site against the time of day: it grows
-%       with the Earth's rotation, 360 deg per sidereal day. The site lies
-%       in the orbit plane when its right ascension equals raan + lamU
-%       (horizontal lines, one per pass, lamU from lsg.siteInPlane); the
-%       crossings (dots) are the windows of lsg.launchWindows.
-%   (b) time from the ascending-pass window to the descending-pass window
-%       against the site latitude, for the same inclination: 12 sidereal
-%       hours on the equator, closing to 0 (or 24) as |lat| approaches
-%       min(inc, pi - inc), where the site touches the highest point of the
-%       track and the two windows merge into one (dotted lines).
+%   (a) the sphere seen from the stars: latitude against right ascension,
+%       counted from the ascending node of the orbit. Curve: the trace of
+%       the orbit plane, which stays still; coral where the satellite
+%       heads North, blue where it heads South. Horizontal line: the path
+%       of the site, carried East by the Earth's rotation, with its place
+%       every 3 h (UTC). The site is in the orbit plane where the two meet
+%       (large dots), at the angles lamU of lsg.siteInPlane: the windows
+%       of lsg.launchWindows.
+%   (b) time between the two windows against the site latitude, for the
+%       same inclination: from the ascending to the descending one (solid)
+%       and from the descending to the next ascending one (dashed), one
+%       sidereal day together. The dots mark the shorter of the two. Both
+%       are half a sidereal day on the equator; the shorter closes to 0 as
+%       |lat| approaches min(inc, pi - inc) (dotted lines), where the
+%       site's path only touches the trace.
 %
-% Windows depend on the longitude only through a shift of the clock;
-% their spacing, panel (b), depends only on latitude and inclination.
+% North of the equator the ascending window opens the shorter interval for
+% a prograde orbit, the descending one for a retrograde orbit; South of it
+% the other way round.
 %
 % SOURCE
 %   Larson & Wertz (1999), Fig. 6-12 and Eqs. (6-43)-(6-44), p. 154;
@@ -70,45 +76,70 @@ for k = 1:2
     ax(k).TitleHorizontalAlignment = "left";
 end
 
-% (a) Right ascension of the site over the day; a break where it wraps.
-h = linspace(0, 24, 1441);
-ra = deg(mod(lsg.siderealTime(day0 + hours(h)) + lon, 2*pi));
-ra([diff(ra) < 0, false]) = NaN;
-plot(ax(1), h, ra, "-", Color=st.ink, LineWidth=1, DisplayName="right ascension of " + texName(site));
+% (a) The trace and the path of the site, right ascension from the node.
+m    = min(inc, pi - inc);                      % highest latitude of the trace
+fromNode = @(ra) mod(ra - raan, 2*pi);
+colors = [st.accent; st.teal(4, :)];            % not the site colors of panel (b)
+words  = ["trace, satellite northbound" "trace, satellite southbound"];
+for j = 1:2
+    u    = linspace(-pi/2, pi/2, 181) + (j - 1) * pi;
+    lam  = unwrap(atan2(cos(inc) * sin(u), cos(u)));
+    lam  = lam + (j - 1) * pi - lam(91);        % centered on the node of this half
+    trace = deg(asin(sin(inc) * sin(u)));
+    trace(abs(trace) > 90 - 1e-4) = NaN;        % a polar orbit: no right ascension at the pole
+    for turn = deg([0 2*pi])
+        x = deg(lam) + turn;
+        x(x < -1e-9 | x > 360 + 1e-9) = NaN;
+        if all(isnan(x)), continue, end
+        h = plot(ax(1), x, trace, "-", Color=colors(j, :), LineWidth=1.75, DisplayName=words(j));
+        if turn > 0, h.HandleVisibility = "off"; end
+    end
+end
+plot(ax(1), [0 360], deg([lat lat]), "-", Color=st.ink, LineWidth=1, DisplayName="path of " + texName(site));
+
 [azAsc, azDesc] = lsg.launchAzimuth(lat, inc);
-reached = ~isnan(azAsc);                            % the site lies under the orbit
-passes = ["ascending" "descending"];
-colors = [st.accent; st.teal(4, :)];                % not the site colors of panel (b)
+reached = ~isnan(azAsc);                        % the site lies under the orbit
+passes  = ["ascending" "descending"];
+xWindow = zeros(1, 0);
 for j = 1:2 * reached
     az = azAsc * (j == 1) + azDesc * (j == 2);
     [~, lamU] = lsg.siteInPlane(lat, az);
     t = w.time(w.pass == passes(j) | w.pass == "vertex");
-    if any(w.pass == "vertex"), passes(j) = "single"; end      % |lat| = inc: one pass
-    words = sprintf("%s pass, $\\mathrm{Az} = %.1f^\\circ$: %s UTC", passes(j), deg(az), ...
-        strjoin(string(t, "HH:mm"), ", "));
-    yline(ax(1), deg(mod(raan + lamU, 2*pi)), "--", Color=colors(j, :), LineWidth=1.25, ...
-        DisplayName=words);
-    plot(ax(1), hours(t - day0), deg(mod(raan + lamU, 2*pi)) + 0*hours(t - day0), "o", ...
-        MarkerSize=7, MarkerFaceColor=colors(j, :), MarkerEdgeColor=st.ink, HandleVisibility="off");
-    if any(w.pass == "vertex"), break, end
+    if any(w.pass == "vertex"), passes(j) = "single"; end      % |lat| = inc: one window
+    xWindow(end+1) = deg(mod(lamU, 2*pi)); %#ok<AGROW>
+    plot(ax(1), xWindow(end), deg(lat), "o", MarkerSize=7, MarkerFaceColor=colors(j, :), ...
+        MarkerEdgeColor=st.ink, DisplayName=sprintf( ...
+        "%s window: $\\lambda_u = %.1f^\\circ$, $\\mathrm{Az} = %.1f^\\circ$, %s UTC", ...
+        passes(j), xWindow(end), deg(az), strjoin(string(t, "HH:mm"), ", ")));
+    if passes(j) == "single", break, end
 end
-xlim(ax(1), [0 24]);  xticks(ax(1), 0:3:24);
-ylim(ax(1), [0 360]);  yticks(ax(1), 0:60:360);
-xlabel(ax(1), "time of day [h, UTC] on " + string(day0, "yyyy-MM-dd"), st.text{:}, Color=st.ink);
-ylabel(ax(1), "right ascension [deg]", st.text{:}, Color=st.ink);
+
+% The site every 3 h; its hour on the side of the equator, away from the
+% trace's far point, and left out next to a window or an end of the axis.
+top = min(90, 15 * ceil((deg(max(m, abs(lat))) + 5) / 15));
+h  = 0:3:21;
+xh = deg(fromNode(lsg.siderealTime(day0) + lon + omega * 3600 * h));
+plot(ax(1), xh, deg(lat) + 0*xh, "|", Color=st.ink, MarkerSize=6, LineWidth=1, HandleVisibility="off");
+side = ["bottom" "top"];
+for k = find(all(abs(xh.' - [xWindow 0 360]) > 12, 2)).'
+    text(ax(1), xh(k), deg(lat) - top / 20 * sign(lat + eps), h(k) + " h", st.small{:}, Color=st.ink, ...
+        HorizontalAlignment="center", VerticalAlignment=side(1 + (lat >= 0)), Clipping="on");
+end
+xlim(ax(1), [0 360]);  xticks(ax(1), 0:45:360);
+ylim(ax(1), [-top top]);  yticks(ax(1), -90:15:90);
+xlabel(ax(1), "right ascension from the ascending node, $\alpha - \Omega$ [deg]", st.text{:}, Color=st.ink);
+ylabel(ax(1), "latitude [deg]", st.text{:}, Color=st.ink);
 none = ["" ": no window, $|\phi| > \min(i, 180^\circ - i)$"];
-title(ax(1), sprintf("(a) %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", texName(site), deg(inc), ...
-    deg(raan), none(2 - reached)), st.text{:}, Color=st.ink, FontWeight="normal");
+title(ax(1), sprintf("(a) %s on %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", texName(site), ...
+    string(day0, "yyyy-MM-dd"), deg(inc), deg(raan), none(2 - reached)), st.text{:}, Color=st.ink, ...
+    FontWeight="normal");
 legend(ax(1), st.small{:}, Location="southoutside", Box="off", TextColor=st.ink);
 
-% (b) Spacing of the two windows against latitude.
-m   = min(inc, pi - inc);                       % highest latitude of the track
+% (b) Time between the two windows against latitude.
 la  = m * linspace(-1, 1, 401) * (1 - 1e-9);
-[a1, a2] = lsg.launchAzimuth(la, inc);
-[~, l1] = lsg.siteInPlane(la, a1);
-[~, l2] = lsg.siteInPlane(la, a2);
-gap = @(l1, l2) mod(l2 - l1, 2*pi) / omega / 3600;
-plot(ax(2), deg(la), gap(l1, l2), "-", Color=st.ink, LineWidth=1, HandleVisibility="off");
+[ascDesc, descAsc] = spacing(la, inc, omega);
+plot(ax(2), deg(la), ascDesc, "-", Color=st.ink, LineWidth=1, DisplayName="ascending to descending");
+plot(ax(2), deg(la), descAsc, "--", Color=st.ink, LineWidth=1, DisplayName="descending to ascending");
 xline(ax(2), deg([-m m]), ":", Color=st.ink, HandleVisibility="off");
 names = unique([opts.Sites site], "stable");      % the site of (a) always included
 siteC = siteColors(numel(names));                 % same colors as the other figures
@@ -116,17 +147,25 @@ reach = abs(sys.sites{names, "lat"});
 reach = find(reach <= m & reach < pi/2).';        % at a pole every polar orbit is always overhead
 for k = reach
     la = sys.sites{names(k), "lat"};
-    [a1, a2] = lsg.launchAzimuth(la, inc);
-    [~, l1] = lsg.siteInPlane(la, a1);
-    [~, l2] = lsg.siteInPlane(la, a2);
-    plot(ax(2), deg(la), gap(l1, l2), "o", MarkerSize=6, MarkerFaceColor=siteC(k, :), ...
+    [ascDesc, descAsc] = spacing(la, inc, omega);
+    plot(ax(2), deg(la), min(ascDesc, descAsc), "o", MarkerSize=6, MarkerFaceColor=siteC(k, :), ...
         MarkerEdgeColor=st.ink, DisplayName=sprintf("%s ($%.1f^\\circ$)", texName(names(k)), deg(la)));
 end
 xlim(ax(2), deg([-m m]) + [-5 5]);
 ylim(ax(2), [0 24]);  yticks(ax(2), 0:3:24);
 xlabel(ax(2), "launch site latitude $\phi$ [deg]", st.text{:}, Color=st.ink);
-ylabel(ax(2), "ascending to descending window [h]", st.text{:}, Color=st.ink);
+ylabel(ax(2), "time between the windows [h]", st.text{:}, Color=st.ink);
 title(ax(2), sprintf("(b) any site, orbit $i = %.1f^\\circ$", deg(inc)), st.text{:}, Color=st.ink, ...
     FontWeight="normal");
-legend(ax(2), st.small{:}, Location="southoutside", NumColumns=3, Box="off", TextColor=st.ink);
+legend(ax(2), st.small{:}, Location="southoutside", NumColumns=2, Box="off", TextColor=st.ink);
+end
+
+function [ascDesc, descAsc] = spacing(lat, inc, omega)
+% Hours from the ascending to the descending window, and from that to the
+% next ascending one.
+[azAsc, azDesc] = lsg.launchAzimuth(lat, inc);
+[~, lamAsc]  = lsg.siteInPlane(lat, azAsc);
+[~, lamDesc] = lsg.siteInPlane(lat, azDesc);
+ascDesc = mod(lamDesc - lamAsc, 2*pi) / omega / 3600;
+descAsc = 2*pi / omega / 3600 - ascDesc;
 end

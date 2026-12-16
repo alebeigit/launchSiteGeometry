@@ -16,7 +16,10 @@ function ax = plotRangeSafety(sys, names, opts)
 %            over the sea, drawn out to 15 deg of arc from the site
 %   tracks   the ground track of the first revolution for each end of the
 %            safety sector (solid: azMin, dashed: azMax), on the rotating
-%            Earth; the legend gives the inclination of each, lsg.inclination
+%            Earth; the legend gives the inclination of each, lsg.inclination;
+%            arrowheads show the direction of flight
+%   dots     full: the site; hollow: the end of its two tracks, West of the
+%            site by the Earth's rotation during the revolution
 %
 % Polar and sun-synchronous orbits need a launch close to due North or due
 % South. From Cape Canaveral both directions cross inhabited land, so the
@@ -87,7 +90,16 @@ for k = 1:numel(names)
             h(end, j+1) = plot(ax, deg(lo), deg(la), dashes(j), Color=colors(k, :), LineWidth=1.25, ...
                 Tag="track", DisplayName=sprintf("$\\mathrm{Az} = %.0f^\\circ$: $i = %.1f^\\circ$", ...
                 deg(azEnd), deg(lsg.inclination(lat, azEnd))));
+            for q = [100 460]                             % arrowheads on the track
+                d = [lo(q+1) - lo(q-1); la(q+1) - la(q-1)];
+                d = 4 * d / norm(d);                      % [deg]
+                p = deg([lo(q); la(q)]) + [d, -d/2 + [-d(2); d(1)]/2, -d/2 - [-d(2); d(1)]/2];
+                patch(ax, p(1, :), p(2, :), colors(k, :), EdgeColor="none", Tag="arrowhead", ...
+                    HandleVisibility="off");
+            end
         end
+        plot(ax, deg(lo(end)), deg(la(end)), "o", MarkerSize=5, MarkerFaceColor="w", ...
+            MarkerEdgeColor=colors(k, :), LineWidth=1.25, Tag="end", HandleVisibility="off");
     end
     plot(ax, deg(lon), deg(lat), "o", MarkerSize=6, MarkerFaceColor=colors(k, :), ...
         MarkerEdgeColor=st.ink, HandleVisibility="off");

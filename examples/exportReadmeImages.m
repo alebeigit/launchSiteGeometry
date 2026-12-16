@@ -30,7 +30,7 @@ fig = figure(Position=[0 0 760 520]);
 lsg.plotRangeSafety(sys, ["Cape Canaveral" "Vandenberg"], Axes=axes(fig));
 saveImage(fig, imageFolder, "range_safety.png");
 
-fig = figure(Position=[0 0 1000 440]);
+fig = figure(Position=[0 0 1000 460]);
 lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), Parent=fig);
 saveImage(fig, imageFolder, "launch_windows_baikonur.png");
 

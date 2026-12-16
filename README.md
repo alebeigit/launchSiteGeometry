@@ -253,9 +253,10 @@ With φ the site latitude, Az the launch azimuth, i the inclination, u the argum
 |---|---|---|
 | (4) | cos i = cos φ sin Az | `inclination` |
 | (5) | \|φ\| ≤ i ≤ 180° − \|φ\| | `inclinationRange` |
-| (9) | Az_asc = asin(cos i / cos φ) mod 360°, Az_desc = 180° − Az_asc | `launchAzimuth` |
+| (9) | Az_asc = asin(cos i / cos φ) mod 360°, Az_desc = 180° − asin(cos i / cos φ) | `launchAzimuth` |
 | (20), (21) | u = atan2(sin φ, cos φ cos Az), λ_u = atan2(sin φ sin Az, cos Az) | `siteInPlane` |
-| (22) | window when θ_G(t) = Ω + λ_u − λ (mod 360°) | `launchWindows` |
+| (22) | window when θ_G(t) = (Ω + λ_u − λ) mod 360° | `launchWindows` |
+| (24) | time between windows: (180° − 2λ_asc)/ω_E from ascending to descending, (180° + 2λ_asc)/ω_E back, sin λ_asc = tan φ / tan i | `plotLaunchWindows` |
 | (14) | gain ≈ v_eq cos i − (v_eq² / 2v)(cos² φ − cos² i) | `rotationGain` (exact form) |
 | (25) | Δv = √((v₂ − v₁)² + 4 v₁ v₂ sin²(Δi/2)) | `planeChangeDv` |
 
@@ -269,7 +270,7 @@ From the repository folder, with plotAngleArc3d on the path:
 results = runtests("tests")
 ```
 
-47 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 41 pass; on GitHub Actions they fail instead.
+48 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 42 pass; on GitHub Actions they fail instead.
 
 | File | What is checked |
 |---|---|
@@ -290,13 +291,13 @@ results = runtests("tests")
 
 ![Map of site latitude against inclination, with the reachable wedge, lines of constant azimuth, five launch sites and reference orbits](images/reach_map.png)
 
-**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The safety sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of the first revolution at 200 km for each end of each safety sector. The safety sectors are those tabulated by Vallado (2013). Within them Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
+**Range safety.** A site launches only in the azimuths whose ascent crosses the sea or empty land, where spent stages and debris fall harmlessly. The safety sectors of Cape Canaveral (east, over the Atlantic) and Vandenberg (south, over the Pacific), and the ground track of the first revolution at 200 km for each end of each safety sector, from the full dot to the hollow one. The safety sectors are those tabulated by Vallado (2013). Within them Cape Canaveral reaches up to 62.3°; Vandenberg starts at 67.3° and reaches polar and sun-synchronous orbits.
 
 ![World map with the range-safety sectors of Cape Canaveral and Vandenberg and the first-revolution ground tracks at the ends of each safety sector](images/range_safety.png)
 
-**Launch windows.** (a) The Earth's rotation carries Baikonur through an orbit plane of inclination 51.6° twice a day, once per pass: the two windows. (b) The time between the two windows depends only on the site latitude and the inclination.
+**Launch windows.** (a) Seen from the stars, the orbit plane stays still and the Earth's rotation carries Baikonur along its parallel. The parallel crosses the trace of a plane of inclination 51.6° twice, once where the satellite heads North and once where it heads South: the two windows. (b) The time between the two windows depends only on the site latitude and the inclination; which of the two opens the shorter interval depends on the hemisphere and on whether the orbit is prograde.
 
-![Launch windows from Baikonur: the right ascension of the site against time of day, and the time between windows against site latitude](images/launch_windows_baikonur.png)
+![Launch windows from Baikonur: the trace of the orbit plane and the path of the site in latitude against right ascension, and the time between windows against site latitude](images/launch_windows_baikonur.png)
 
 ## References
 

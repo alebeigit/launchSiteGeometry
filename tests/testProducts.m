@@ -101,6 +101,26 @@ for k = 1:height(cases)
 end
 end
 
+function testLaunchWindowsSpacing(testCase)
+% Time between the windows, Eq. (24) of the notes: (180 deg - 2*lamAsc)/omega
+% from the ascending to the descending one, sin(lamAsc) = tan(lat)/tan(inc).
+% It is the shorter interval for a prograde orbit from the North or a
+% retrograde one from the South; otherwise the descending window opens it.
+sys = customSites([46 -46 46 -46 0 46], zeros(1, 6), 360 * ones(1, 6));
+inc = deg2rad([51.6 51.6 128.4 128.4 51.6 90]);
+day = datetime(2026, 12, 13);
+turn = 2*pi / sys.earth.omega;
+for k = 1:numel(inc)
+    w = lsg.launchWindows(sys, "s" + k, inc(k), 1, day);
+    gap = mod(seconds(w.time(find(w.pass == "descending", 1)) - w.time(find(w.pass == "ascending", 1))), turn);
+    lamAsc = asin(tan(sys.sites{"s" + k, "lat"}) / tan(inc(k)));
+    verifyEqual(testCase, gap, (pi - 2*lamAsc) / sys.earth.omega, AbsTol=1e-3);
+    if k <= 4
+        verifyEqual(testCase, gap < turn / 2, ismember(k, [1 4]));
+    end
+end
+end
+
 function testLaunchWindowsSafe(testCase)
 % The pass inside the safety sector: from Baikonur (340 to 90 deg) into 51.6
 % deg the ascending one, 63.4 deg; from Vandenberg (152 to 202 deg) into 98.43
