@@ -145,6 +145,7 @@ The site latitudes of the data file are those printed by Vallado (2013), used un
   plotAzimuthCurves.m       inclination against launch azimuth, one curve per site
   plotReachMap.m            which inclinations each site reaches
   plotRotationGain.m        speed gained from the Earth's rotation, and azimuth shift
+  plotAngles.m              schematic of the angles of the ground track and of the launch window
   plotRangeSafety.m         range-safety sectors and first-revolution ground tracks on a world map
   plotLaunchWindows.m       the windows of one day, and their spacing against latitude
   plotPlaneChange.m         cost of making each site's lowest orbit equatorial
@@ -156,9 +157,9 @@ data/
   coastlines.json           coastlines of the maps and globes (Natural Earth, public domain)
 tests/
   testKernels.m             identities and unit tests of the kernels and the loader (16 tests)
-  testProducts.m            reachable inclinations, sidereal time, launch windows (7 tests)
+  testProducts.m            reachable inclinations, sidereal time, launch windows (8 tests)
   testLiterature.m          published examples and tables, reproduced (5 tests)
-  testPlots.m               the figures, their legends and labels, the animations (19 tests)
+  testPlots.m               the figures, their legends and labels, the animations (20 tests)
 examples/
   exportReadmeImages.m      saves the images of this README
   exportCover.m             saves the cover and the repository's social preview
@@ -181,8 +182,8 @@ kernels     topocentricFrame, inclination, launchAzimuth, siteInPlane, rotationG
 products    inclinationRange, launchWindows
             compose the kernels for named sites
 plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
-            plotRangeSafety, plotLaunchWindows, plotPlaneChange, animateAzimuth,
-            animateNormal
+            plotAngles, plotRangeSafety, plotLaunchWindows, plotPlaneChange,
+            animateAzimuth, animateNormal
             draw the products in one style (LaTeX text, one palette);
             change no global graphics default
 ```
@@ -195,7 +196,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.topocentricFrame(lat, lon)` | numbers or arrays | `[E, N, U]`, 3 × n |
 | `lsg.inclination(lat, az)` | numbers or arrays | `inc` |
 | `lsg.launchAzimuth(lat, inc, azMin, azMax)` | numbers or arrays; the safety sector only for the last two outputs | `[azAsc, azDesc, safeAsc, safeDesc]` |
-| `lsg.siteInPlane(lat, az)` | numbers or arrays | `[u, lamU]` |
+| `lsg.siteInPlane(lat, az)` | numbers or arrays | `[u, raU]` |
 | `lsg.rotationGain(lat, az, v, vEq)` | numbers or arrays | `[gain, azRel, vRel]` |
 | `lsg.groundTrack(lat0, lon0, az, t, n, omega)` | site, azimuth, times, mean motion, rotation rate | `[lat, lon]` |
 | `lsg.planeChangeDv(v1, v2, dInc)` | numbers or arrays | `dv` |
@@ -206,6 +207,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.plotAzimuthCurves(sys, names, Axes=)` | sites | axes |
 | `lsg.plotReachMap(sys, names, Axes=)` | sites | axes |
 | `lsg.plotRotationGain(sys, names, Altitude=, Parent=)` | sites | three axes |
+| `lsg.plotAngles(Parent=)` | none | two axes |
 | `lsg.plotRangeSafety(sys, names, Altitude=, Axes=)` | sites | axes |
 | `lsg.plotLaunchWindows(sys, site, inc, raan, day, Sites=, Parent=)` | as `launchWindows` | two axes |
 | `lsg.plotPlaneChange(sys, names, Altitude=, Axes=)` | sites | axes |
@@ -242,21 +244,23 @@ A custom file or struct with the same fields can be passed to `lsg.loadSites`. T
 - Angles in radians in every function; the figures show degrees.
 - Latitude positive North, longitude positive East.
 - Azimuth measured from North toward East, in [0, 2π). The launch azimuth is that of the inertial velocity at injection; `lsg.rotationGain` gives the corresponding Earth-fixed azimuth.
+- Inertial angles: right ascension (counted from the vernal equinox, or from the ascending node), argument of latitude, inclination, launch azimuth. Earth-fixed angles: longitude (counted from Greenwich) and the azimuth `azRel`. Latitude is the same in both frames; the Greenwich sidereal time is the angle between them.
 - Distances in km, speeds in km/s, times in s, unless a help header says otherwise.
 - Inclination in [0, π]: prograde orbits below π/2, retrograde above.
 
 ## Theory
 
-With φ the site latitude, Az the launch azimuth, i the inclination, u the argument of latitude of the site, and λ_u its angle along the equator from the ascending node; the numbers are those of the notebook:
+With φ the site latitude, Az the launch azimuth, i the inclination, u₀ the argument of latitude of the site, α_u its right ascension counted from the ascending node, and λ₀ its longitude; the numbers are those of the notebook:
 
 | | Equation | Function |
 |---|---|---|
 | (4) | cos i = cos φ sin Az | `inclination` |
 | (5) | \|φ\| ≤ i ≤ 180° − \|φ\| | `inclinationRange` |
 | (9) | Az_asc = asin(cos i / cos φ) mod 360°, Az_desc = 180° − asin(cos i / cos φ) | `launchAzimuth` |
-| (20), (21) | u = atan2(sin φ, cos φ cos Az), λ_u = atan2(sin φ sin Az, cos Az) | `siteInPlane` |
-| (22) | window when θ_G(t) = (Ω + λ_u − λ) mod 360° | `launchWindows` |
-| (24) | time between windows: (180° − 2λ_asc)/ω_E from ascending to descending, (180° + 2λ_asc)/ω_E back, sin λ_asc = tan φ / tan i | `plotLaunchWindows` |
+| (21), (18) | u₀ = atan2(sin φ, cos φ cos Az), α_u = atan2(cos i sin u₀, cos u₀) | `siteInPlane` |
+| (19) | λ(t) = λ₀ + α_u(u) − α_u(u₀) − ω_E (t − t₀) | `groundTrack` |
+| (22) | window when θ_G(t) = (Ω + α_u − λ₀) mod 360° | `launchWindows` |
+| (24) | time between windows: (180° − 2α_asc)/ω_E from ascending to descending, (180° + 2α_asc)/ω_E back, sin α_asc = tan φ / tan i | `plotLaunchWindows` |
 | (14) | gain ≈ v_eq cos i − (v_eq² / 2v)(cos² φ − cos² i) | `rotationGain` (exact form) |
 | (25) | Δv = √((v₂ − v₁)² + 4 v₁ v₂ sin²(Δi/2)) | `planeChangeDv` |
 
@@ -270,7 +274,7 @@ From the repository folder, with plotAngleArc3d on the path:
 results = runtests("tests")
 ```
 
-48 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 42 pass; on GitHub Actions they fail instead.
+49 tests pass in MATLAB R2023a; a GitHub Actions workflow runs them on R2022a and the latest release at every push to `main` and on every pull request. Without plotAngleArc3d, the six tests that need it (the globe with one azimuth, and the animations) are skipped, marked incomplete, and the other 43 pass; on GitHub Actions they fail instead.
 
 | File | What is checked |
 |---|---|

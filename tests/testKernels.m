@@ -171,20 +171,20 @@ function testSiteInPlaneMatchesOrbitElements(testCase)
 % u and the node from the state vectors; independent of the flight-path
 % angle, as are inclination and node.
 d = testCase.TestData;
-[u, lamU] = lsg.siteInPlane(d.lat, d.az);
+[u, raU] = lsg.siteInPlane(d.lat, d.az);
 for gam = deg2rad([0 20])
     [r, v] = stateAtSite(d.lat, d.ra, d.az, gam);
     [~, raan, uRef] = planeFromState(r, v);
     verifyEqual(testCase, angleDiff(u, uRef), zeros(size(u)), AbsTol=1e-10);
-    verifyEqual(testCase, angleDiff(d.ra - lamU, raan), zeros(size(u)), AbsTol=1e-10);
+    verifyEqual(testCase, angleDiff(d.ra - raU, raan), zeros(size(u)), AbsTol=1e-10);
 end
 % Vallado (2013), Eq. (6-13): sin(lat) = sin(inc)*sin(u).
 verifyEqual(testCase, sin(lsg.inclination(d.lat, d.az)) .* sin(u), sin(d.lat), AbsTol=1e-12);
 end
 
 function testSiteInPlaneEquatorialIsNaN(testCase)
-[u, lamU] = lsg.siteInPlane([0 0], [pi/2 3*pi/2]);
-verifyTrue(testCase, all(isnan([u lamU])));
+[u, raU] = lsg.siteInPlane([0 0], [pi/2 3*pi/2]);
+verifyTrue(testCase, all(isnan([u raU])));
 end
 
 % ------------------------------------------- Earth's rotation --------

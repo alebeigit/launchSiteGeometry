@@ -28,7 +28,7 @@ function ax = plotLaunchWindows(sys, site, inc, raan, day, opts)
 %       heads North, blue where it heads South. Horizontal line: the path
 %       of the site, carried East by the Earth's rotation, with its place
 %       every 3 h (UTC). The site is in the orbit plane where the two meet
-%       (large dots), at the angles lamU of lsg.siteInPlane: the windows
+%       (large dots), at the angles raU of lsg.siteInPlane: the windows
 %       of lsg.launchWindows.
 %   (b) time between the two windows against the site latitude, for the
 %       same inclination: from the ascending to the descending one (solid)
@@ -103,13 +103,13 @@ passes  = ["ascending" "descending"];
 xWindow = zeros(1, 0);
 for j = 1:2 * reached
     az = azAsc * (j == 1) + azDesc * (j == 2);
-    [~, lamU] = lsg.siteInPlane(lat, az);
+    [~, raU] = lsg.siteInPlane(lat, az);
     t = w.time(w.pass == passes(j) | w.pass == "vertex");
     if any(w.pass == "vertex"), passes(j) = "single"; end      % |lat| = inc: one window
-    xWindow(end+1) = deg(mod(lamU, 2*pi)); %#ok<AGROW>
+    xWindow(end+1) = deg(mod(raU, 2*pi)); %#ok<AGROW>
     plot(ax(1), xWindow(end), deg(lat), "o", MarkerSize=7, MarkerFaceColor=colors(j, :), ...
         MarkerEdgeColor=st.ink, DisplayName=sprintf( ...
-        "%s window: $\\lambda_u = %.1f^\\circ$, $\\mathrm{Az} = %.1f^\\circ$, %s UTC", ...
+        "%s window: $\\alpha_u = %.1f^\\circ$, $\\mathrm{Az} = %.1f^\\circ$, %s UTC", ...
         passes(j), xWindow(end), deg(az), strjoin(string(t, "HH:mm"), ", ")));
     if passes(j) == "single", break, end
 end
@@ -127,7 +127,7 @@ for k = find(all(abs(xh.' - [xWindow 0 360]) > 12, 2)).'
 end
 xlim(ax(1), [0 360]);  xticks(ax(1), 0:45:360);
 ylim(ax(1), [-top top]);  yticks(ax(1), -90:15:90);
-xlabel(ax(1), "right ascension from the ascending node, $\alpha - \Omega$ [deg]", st.text{:}, Color=st.ink);
+xlabel(ax(1), "right ascension from the ascending node, $\alpha_u$ [deg]", st.text{:}, Color=st.ink);
 ylabel(ax(1), "latitude [deg]", st.text{:}, Color=st.ink);
 none = ["" ": no window, $|\phi| > \min(i, 180^\circ - i)$"];
 title(ax(1), sprintf("(a) %s on %s, orbit $i = %.1f^\\circ$, $\\Omega = %.1f^\\circ$%s", texName(site), ...
@@ -164,8 +164,8 @@ function [ascDesc, descAsc] = spacing(lat, inc, omega)
 % Hours from the ascending to the descending window, and from that to the
 % next ascending one.
 [azAsc, azDesc] = lsg.launchAzimuth(lat, inc);
-[~, lamAsc]  = lsg.siteInPlane(lat, azAsc);
-[~, lamDesc] = lsg.siteInPlane(lat, azDesc);
-ascDesc = mod(lamDesc - lamAsc, 2*pi) / omega / 3600;
+[~, raAsc]  = lsg.siteInPlane(lat, azAsc);
+[~, raDesc] = lsg.siteInPlane(lat, azDesc);
+ascDesc = mod(raDesc - raAsc, 2*pi) / omega / 3600;
 descAsc = 2*pi / omega / 3600 - ascDesc;
 end

@@ -104,7 +104,7 @@ hEq = plot3(ax, x, y, z, ":", Color=st.ink, LineWidth=0.75, Tag="equator");
 
 % Traces: p(s) = cos(s) U + sin(s) v, s = angle traveled from the site.
 % Open patches, not lines: lines have no documented transparency.
-[u, lamU] = lsg.siteInPlane(lat, az);
+[u, raU] = lsg.siteInPlane(lat, az);
 hs = 1 - 2 * (lat < 0);                            % hemisphere of the site
 toPole = hs * cos(az) > 1e-12;                     % heading toward the site's pole
 toTop = mod(hs * pi/2 - u, 2*pi);                  % angle traveled to the point farthest from the equator
@@ -165,7 +165,7 @@ if one
     % deg above the equator: the line is normal to z and h, so i is seen
     % nearly in true size.
     % An equatorial orbit has no node: face the site.
-    toNode = mod(lamU + pi/2, pi) - pi/2;
+    toNode = mod(raU + pi/2, pi) - pi/2;
     toNode(isnan(toNode)) = 0;
     view(ax, rad2deg(lon - toNode) + 90, 12);
     setView(ax, opts.View);

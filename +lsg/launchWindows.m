@@ -27,9 +27,9 @@ function w = launchWindows(sys, site, inc, raan, day)
 %
 % METHOD
 %   For each pass, lsg.launchAzimuth gives the azimuth and lsg.siteInPlane
-%   the angle lamU from the node to the site, measured along the equator.
-%   The site must be at right ascension raan + lamU, so the Greenwich
-%   sidereal time is raan + lamU - lon. The site comes back to the plane
+%   the angle raU from the node to the site, measured along the equator.
+%   The site must be at right ascension raan + raU, so the Greenwich
+%   sidereal time is raan + raU - lon. The site comes back to the plane
 %   every sidereal day (86164 s), so a calendar day has one or, rarely,
 %   two windows per pass.
 %
@@ -43,7 +43,7 @@ function w = launchWindows(sys, site, inc, raan, day)
 %
 % SOURCE
 %   Vallado (2013), Eqs. (6-16)-(6-17), pp. 339-340; Larson & Wertz (1999),
-%   Eqs. (6-43)-(6-44), p. 154 (the angles lamU are found as in
+%   Eqs. (6-43)-(6-44), p. 154 (the angles raU are found as in
 %   lsg.siteInPlane, without quadrant rules).
 %
 % EXAMPLE
@@ -76,8 +76,8 @@ end
 
 % Seconds after midnight when the Greenwich sidereal time is right.
 day0 = dateshift(day, "start", "day");
-[~, lamU] = lsg.siteInPlane(lat, azimuth);
-first = mod(raan + lamU - lon - lsg.siderealTime(day0), 2*pi) / omega;
+[~, raU] = lsg.siteInPlane(lat, azimuth);
+first = mod(raan + raU - lon - lsg.siderealTime(day0), 2*pi) / omega;
 s     = [first; first + 2*pi/omega];           % next return to the plane
 keep  = s < 86400;                             % false for NaN: no azimuth
 

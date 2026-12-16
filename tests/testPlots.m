@@ -105,6 +105,7 @@ lsg.plotReachMap(sys, Axes=nexttile(t));
 lsg.plotRangeSafety(sys, Axes=nexttile(t));
 lsg.plotPlaneChange(sys, Axes=nexttile(t));
 lsg.plotRotationGain(sys, Parent=uipanel(fig));
+lsg.plotAngles(Parent=uipanel(fig));
 lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), ...
     Parent=uipanel(fig));
 drawnow;
@@ -389,6 +390,23 @@ for i0 = rad2deg([r.incMin(1) r.incMinSafe(2)])
     verifyLessThan(testCase, min(abs(x0 - i0)), 1e-9);
 end
 verifyGreaterThan(testCase, min(abs(x0 - rad2deg(r.incMin(2)))), 1);
+end
+
+function testAngles(testCase)
+% Every angle of the notes is named, and no label covers another one.
+ax = lsg.plotAngles(Parent=newFigure(testCase, [0 0 1000 520]));
+drawnow;
+names = {["u_0" "\alpha_u(u_0)" "\theta_G(t_0)" "\lambda_0" "\phi" "i" "\mathrm{Az}" "\Omega"]
+         ["u" "\alpha_u(u)" "\theta_G(t)" "\lambda(t)" "\phi(t)" "i" "\omega_E (t - t_0)" "\Omega"]};
+for k = 1:2
+    texts = findall(ax(k), "Type", "text", "-function", @(h) strlength(join(string(h.String), "")) > 0);
+    shown = erase(arrayfun(@(h) join(string(h.String), " "), texts), ["~" "$"]);
+    verifyTrue(testCase, all(ismember(names{k}, shown)), "panel " + k);
+    set(texts, Units="pixels");
+    boxes = vertcat(texts.Extent);
+    overlap = rectint(boxes, boxes);
+    verifyLessThan(testCase, max(overlap - diag(diag(overlap)), [], "all"), 1, "panel " + k);
+end
 end
 
 function testLaunchWindowsFigure(testCase)
