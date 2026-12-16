@@ -68,7 +68,7 @@ if sz(2) > sz(1)                                        % portrait
 else                                                    % landscape
     tx(0.06, 0.875, "Launch Site Geometry", 44);
     tx(0.06, 0.785, "From latitude and azimuth to the orbits a site can reach", 15.5);
-    rule([0.06 0.56], 0.735);
+    line(T, [0.06 0.511], [0.735 0.735], Color=gray, LineWidth=2.5);  % survives the shrinking to a link card
     tx(0.06, 0.64, "$\cos i = \cos\phi\,\sin \mathrm{Az}$", 30);
     for k = 1:numel(items)
         y = 0.525 - (k - 1) * 0.052;
