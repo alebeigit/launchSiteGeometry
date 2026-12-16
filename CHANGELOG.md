@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
 ### Changed
 
 - `lsg.plotPlaneChange` draws only the cost of the plane change itself, in the parking orbit and at the apogee of the transfer orbit. The third curve, the extra cost of a burn combined with the circularization, is gone: it was an excess beside two full costs, and made the combined burn look cheaper than the plane change alone.
@@ -99,7 +101,8 @@ First public version.
 - Tests: 33 tests in `tests/` (kernels, products, figures), run by a GitHub Actions workflow on MATLAB R2022a and the latest release.
 - Example: the script that makes the README images.
 
-[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/alebeigit/launchSiteGeometry/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.2.0...v2.0.0
 [1.2.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/alebeigit/launchSiteGeometry/compare/v1.0.0...v1.1.0
