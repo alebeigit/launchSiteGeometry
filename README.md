@@ -3,12 +3,13 @@
 [![Tests](https://github.com/alebeigit/launchSiteGeometry/actions/workflows/tests.yml/badge.svg)](https://github.com/alebeigit/launchSiteGeometry/actions/workflows/tests.yml)
 [![MATLAB](https://img.shields.io/badge/MATLAB-R2022a%2B-blue.svg)](#requirements)
 [![License](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
+[![Open in MATLAB Online](https://www.mathworks.com/images/responsive/global/open-in-matlab-online.svg)](https://matlab.mathworks.com/open/github/v1?repo=alebeigit/launchSiteGeometry&file=examples/quickStart.m)
 
 <p align="center"><img src="images/cover.png" width="480" alt="Cover: Launch Site Geometry, the globe with the orbit plane through Cape Canaveral, the relation cos i = cos phi sin Az, and the contents of these notes"></p>
 
 The geometry of launching into orbit from a site on the Earth, in MATLAB. The `lsg` package relates the latitude of a launch site, the launch azimuth and the inclination of the orbit, and builds on that relation: which orbits each site reaches directly and within its range-safety sector, the speed gained from the Earth's rotation, the ground track of the first revolution, the daily launch windows into a given orbit plane, and the cost of a plane change when the site cannot reach the orbit directly.
 
-The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of lecture notes on the subject. It derives each equation, discusses each figure, and shows the `lsg` call that reproduces it. Read it here or on [nbviewer](https://nbviewer.org/github/alebeigit/launchSiteGeometry/blob/main/launchSiteGeometry.ipynb), where the links of its table of contents work.
+The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of lecture notes on the subject. It derives each equation, discusses each figure, and shows the `lsg` call that reproduces it. GitHub shows it with every figure.
 
 **Launch from Cape Canaveral at azimuth 45°.** The trace of the orbit plane, the site's East–North–Up frame, and the three angles: azimuth Az at the site, latitude φ and inclination i at the Earth's center. The view looks along the line of nodes, where i appears in nearly true size.
 
@@ -47,6 +48,8 @@ git clone https://github.com/alebeigit/launchSiteGeometry.git
 ```
 
 ## Quick start
+
+To try the package in a browser, without installing anything, press **Open in MATLAB Online** at the top of this page (it asks for a MathWorks account) and run the script that opens, [examples/quickStart.m](examples/quickStart.m). It holds the calls below.
 
 From the folder that holds both clones, add both repositories to the path (the package folder `+lsg` must not be added itself):
 
@@ -87,7 +90,7 @@ Every function has a help header with inputs, outputs, units and sources: `help 
 
 ## The notebook
 
-[launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is saved with its outputs, so GitHub shows it with every figure. GitHub does not follow the links of its table of contents; [nbviewer](https://nbviewer.org/github/alebeigit/launchSiteGeometry/blob/main/launchSiteGeometry.ipynb) does. Its sections:
+[launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is saved with its outputs, so GitHub shows it with every figure. The links of its table of contents work in Jupyter, not in GitHub's preview. Its sections:
 
 1. The relation between inclination, latitude and azimuth
 2. Clairaut's relation: no orbit below the site's latitude
@@ -161,9 +164,10 @@ tests/
   testLiterature.m          published examples and tables, reproduced (5 tests)
   testPlots.m               the figures, their legends and labels, the animations (20 tests)
 examples/
+  quickStart.m              the calls of Quick start, ready to run
   exportReadmeImages.m      saves the images of this README
   exportCover.m             saves the cover and the repository's social preview
-images/                     the README images (made by the two scripts in examples/)
+images/                     the README images (made by the two export scripts in examples/)
 launchSiteGeometry.ipynb    lecture notes with every figure and number reproduced by lsg
 .github/workflows/
   tests.yml                 runs the tests on GitHub Actions

@@ -7,12 +7,14 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - `lsg.plotAngles`: a schematic of every angle of the ground track and of the launch window on the sphere, Figure 6 of the notes; the later figures move up by one.
+- `examples/quickStart.m`, the calls of the README's quick start ready to run, and a button in the README that opens it in MATLAB Online.
 
 ### Changed
 
 - Section 6 of the notes defines every angle and states its frame: right ascensions, counted from the vernal equinox, are inertial; longitudes, counted from Greenwich, are Earth-fixed. Injection is at the time t₀.
 - The right ascension counted from the node is written α_u (`raU` in the code) instead of λ_u: it is not a longitude. The longitude of the launch site is λ₀ everywhere.
 - Section 6 of the notes finds the argument of latitude of the launch site, u₀, and drops the separate derivation of α_u(u₀), which follows from u₀.
+- The notes are read on GitHub; the links to nbviewer are gone.
 
 ## [2.1.0] - 2026-12-16
 
