@@ -339,3 +339,21 @@ s.earth = lsg.loadSites().earth;
 s.sites = struct("name", "A", "lat", 10, "lon", 0, "azMin", 45, "azMax", NaN);
 verifyError(testCase, @() lsg.loadSites(s), "lsg:loadSites:sector");
 end
+
+function testAsymptoteAzimuth(testCase)
+% Flying the returned arc from the site at the returned azimuth ends at the
+% asymptote, the short way and the long way; the inclination (4) reaches
+% its declination.
+[lat, dec, ra] = ndgrid(deg2rad([-60 -28 0 28 60]), deg2rad([-70 -28 0 10 45]), deg2rad(-170:35:180));
+[lat, dec, ra] = deal(lat(:).', dec(:).', ra(:).');
+[az, arc] = lsg.asymptoteAzimuth(lat, dec, ra);
+[E, N, U] = lsg.topocentricFrame(lat, ra);         % right ascensions from the asymptote
+S = [cos(dec); zeros(size(dec)); sin(dec)];
+for way = [0 1]
+    a = az + pi * way;
+    b = arc + 2 * way * (pi - arc);
+    verifyEqual(testCase, cos(b) .* U + sin(b) .* (sin(a) .* E + cos(a) .* N), S, AbsTol=1e-12);
+    inc = lsg.inclination(lat, a);
+    verifyGreaterThanOrEqual(testCase, min(inc, pi - inc), abs(dec) - 1e-7);
+end
+end

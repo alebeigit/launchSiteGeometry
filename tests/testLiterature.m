@@ -86,3 +86,95 @@ vb = lsg.planeChangeDv(v(rf, a), v(rf, rf), deg2rad(26.905080));
 verifyEqual(testCase, [va vb va + vb], [2.469669 1.802216 2.469669 + 1.802216], AbsTol=2e-6);
 verifyEqual(testCase, va + vb, 4.2718902, AbsTol=5e-6);
 end
+
+% --------------------------------------------- interplanetary windows ----
+
+function testClarke1963(testCase)
+% Clarke (1963), p. 1561: an asymptote at declination 45 deg, from 28.4 deg of
+% latitude, cannot be reached at azimuths between 53.5 and 126.5 deg. These
+% are the extremes of the azimuth over the day on the two ways.
+az = rad2deg(lsg.asymptoteAzimuth(deg2rad(28.4), deg2rad(45), linspace(0, 2*pi, 100001)));
+east = az(az < 180);
+verifyEqual(testCase, [max(east), min(mod(az(az > 180) - 180, 360))], [53.5 126.5], AbsTol=0.05);
+end
+
+function testSergeyevsky1983(testCase)
+% Sergeyevsky, Snyder & Cunniff (1983), Fig. 14, p. 12: latitude 28.3 deg,
+% asymptote at -15 deg. The first window opens at azimuth 70 deg with the
+% site 285 deg West of the asymptote, read from a drawing.
+[az, arc] = lsg.asymptoteAzimuth(deg2rad(28.3), deg2rad(-15), deg2rad(-285));
+verifyEqual(testCase, rad2deg(mod(az + pi, 2*pi)), 70, AbsTol=1);
+verifyGreaterThan(testCase, 2*pi - arc, pi);                       % the longer range angle
+end
+
+function testDragonfly2023(testCase)
+% Ellison, Englander & McQuaide (2023), Tables 2 and 3: liftoff predicted
+% for the first and the last day of the 2027 and 2028 launch periods, due
+% East from 28.6266 deg N (geodetic), 80.6205 deg W, and node of the orbit.
+% Their right ascensions are counted from the equinox of J2000: with the
+% precession in right ascension, 4612.4 arcsec per century (Vallado (2013),
+% Eq. (3-88)), they become those of the date. The rest, below 15 s, comes
+% from the motion of the pole and from the Earth model.
+day = datetime([2027 6 20; 2027 7 10; 2028 7 5; 2028 7 25]);
+published = day + [duration(17, 39, 20); duration(16, 12, 8); duration(16, 52, 17); duration(15, 19, 33)];
+ra   = deg2rad([13.38526; 0.252079; 27.758164; 13.571114]);
+dec  = deg2rad([5.819545; -0.064856; 11.247825; 5.824784]);
+node = [2.520428; 0.372275; 6.241811; 2.70627];
+lat  = atan(0.99330562 * tand(28.6266));           % geocentric: (1 - e^2) tan(geodetic)
+s.name  = "Dragonfly";
+s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", "CCSFS", "lat", rad2deg(lat), "lon", -80.6205, "azMin", 90, "azMax", 90);
+precession = deg2rad(4612.4/3600) * years(day - datetime(2000, 1, 1, 12, 0, 0)) / 100;
+for k = 1:4
+    w = lsg.interplanetaryWindows(s, "CCSFS", ra(k), dec(k), day(k));
+    verifyEqual(testCase, seconds(w.open(w.way == "long") - published(k)), -50, AbsTol=51);   % as given
+    w = lsg.interplanetaryWindows(s, "CCSFS", ra(k) + precession(k), dec(k), day(k));
+    open = w.open(w.way == "long");
+    verifyEqual(testCase, seconds(open - published(k)), 0, AbsTol=15);
+    [~, raU] = lsg.siteInPlane(lat, pi/2);
+    raan = lsg.siderealTime(open) + deg2rad(-80.6205) - raU - precession(k);
+    verifyEqual(testCase, rad2deg(mod(raan, 2*pi)), node(k), AbsTol=0.05);
+end
+end
+
+function testJPLTables1965(testCase)
+% Launch times printed by JPL for Cape Kennedy, the long way.
+% Richard & Roth (1965), pp. 2181 and 2550: three Earth-Mars trajectories of
+% 1971, seven azimuths each, with the coast in the parking orbit. The first
+% and the last burn cover 23 and 25 deg of arc, the last one ends 12 deg
+% after perigee, and the parking orbit takes 14.689 s per degree (p. xxiv).
+% Asymptotes are printed to 0.01 deg, or 2.4 s of time.
+% Richard, Clarke, Roth & Kirhofer (1965), p. 3: the same geometry toward
+% the Moon, with the aiming point in place of the asymptote.
+s.name  = "JPL";
+s.earth = testCase.TestData.sys.earth;
+s.sites = struct("name", {"Mars" "Moon"}, "lat", {28.28 28.3106}, "lon", {-80.5 -80.5382}, ...
+    "azMin", 90, "azMax", 90);
+mars = {datetime(1971, 6, 26), 39.201, -26.93, 316.28, ["11:59:44" "13:15:45" "14:54:36" "16:57:46" ...
+            "18:53:13" "19:40:38" "19:54:03"], [1744.9 1542.7 1252.1 866.5 494.2 341.0 298.9]
+        datetime(1971, 7, 12), 25.826, -15.35, 318.06, ["10:11:32" "11:08:30" "12:20:37" "13:47:39" ...
+            "15:17:31" "16:30:31" "17:20:03"], [1887.4 1735.9 1523.9 1251.5 961.6 726.0 570.7]
+        datetime(1971, 7, 12), 24.867, -14.05, 319.26, ["10:11:06" "11:06:25" "12:16:32" "13:41:35" ...
+            "15:10:30" "16:24:27" "17:15:59"], [1904.6 1757.5 1551.4 1285.2 998.3 759.7 598.2]};
+for k = 1:3
+    [day, C3, dec, ra, launch, coast] = deal(mars{k, :});
+    nuInf = acosd(-1 / (1 + 6560 * C3 / 398603.2));                % (34)
+    for j = 1:7
+        az = deg2rad(40 + 10*j);
+        w  = lsg.interplanetaryWindows(s, "Mars", deg2rad(ra), deg2rad(dec), day, Azimuths=[az az]);
+        w  = w(w.way == "long", :);
+        verifyEqual(testCase, seconds(w.open - day), seconds(duration(launch(j))), AbsTol=3);
+        arc = mod(rad2deg(w.arcOpen) - nuInf, 360) - 23 - 25 + 12;
+        verifyEqual(testCase, 14.689 * arc, coast(j), AbsTol=0.5);
+    end
+end
+aim = [0.786383 0.589261 0.185399];
+day = datetime(1965, 1, 9);
+launch = ["03:44:30.3" "05:13:22.6" "06:57:06.7" "08:28:26.6"];
+for j = 1:4
+    az = deg2rad(66 + 12*j);
+    w  = lsg.interplanetaryWindows(s, "Moon", atan2(aim(2), aim(1)), asin(aim(3)), day, Azimuths=[az az]);
+    t  = seconds(w.open(w.way == "long") - day);
+    verifyEqual(testCase, t, seconds(duration(launch(j), InputFormat="hh:mm:ss.S")), AbsTol=0.5);
+end
+end

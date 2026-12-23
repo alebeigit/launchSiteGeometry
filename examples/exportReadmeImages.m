@@ -1,5 +1,5 @@
 %% Export the images shown in README.md
-% Draws five figures and two animations and saves them to the images
+% Draws six figures and two animations and saves them to the images
 % folder of the repository, the figures at 200 dpi. Needs plotAngleArc3d on
 % the path (see README.md). Run from anywhere; the animations take about
 % three minutes.
@@ -33,6 +33,11 @@ saveImage(fig, imageFolder, "range_safety.png");
 fig = figure(Position=[0 0 1000 460]);
 lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), Parent=fig);
 saveImage(fig, imageFolder, "launch_windows_baikonur.png");
+
+ra = deg2rad(13.38526 + 4612.4/3600 * 0.2747);          % from the equinox of J2000 to that of date
+fig = figure(Position=[0 0 1000 500]);
+lsg.plotInterplanetaryWindows(sys, "Cape Canaveral", ra, deg2rad(5.819545), datetime(2027, 6, 20), Parent=fig);
+saveImage(fig, imageFolder, "interplanetary_windows_dragonfly.png");
 
 lsg.animateAzimuth(sys, "Cape Canaveral", fullfile(imageFolder, "azimuth_sweep.gif"));
 fprintf("saved images/azimuth_sweep.gif\n");

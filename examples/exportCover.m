@@ -40,7 +40,8 @@ items = ["Inclination, latitude and azimuth"
          "The speed gained from the Earth's rotation"
          "Range safety and ground tracks"
          "Daily launch windows"
-         "The cost of a plane change"];
+         "The cost of a plane change"
+         "Interplanetary launch windows"];
 fig = figure(Visible="off", Units="pixels", Position=[0 0 sz], Color="w");
 T = axes(fig, Position=[0 0 1 1], Visible="off", XLim=[0 1], YLim=[0 1]);
 tx = @(x, y, s, fs, varargin) text(T, x, y, s, "Interpreter", "latex", ...
@@ -58,7 +59,7 @@ if sz(2) > sz(1)                                        % portrait
     rule([0.70 0.88], 0.325);
     tx(0.5, 0.325, "Inside these notes", 28, HorizontalAlignment="center");
     for k = 1:numel(items)
-        y = 0.285 - (k - 1) * 0.0265;
+        y = 0.285 - (k - 1) * 0.0243;
         tx(0.24, y, sprintf("%02d", k), 21, Color=gray);
         tx(0.30, y, items(k), 23);
     end
@@ -71,7 +72,7 @@ else                                                    % landscape
     line(T, [0.06 0.511], [0.735 0.735], Color=gray, LineWidth=2.5);  % survives the shrinking to a link card
     tx(0.06, 0.64, "$\cos i = \cos\phi\,\sin \mathrm{Az}$", 30);
     for k = 1:numel(items)
-        y = 0.525 - (k - 1) * 0.052;
+        y = 0.525 - (k - 1) * 0.0475;
         tx(0.06, y, sprintf("%02d", k), 13.5, Color=gray);
         tx(0.105, y, items(k), 15);
     end

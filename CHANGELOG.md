@@ -7,6 +7,9 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - `lsg.plotAngles`: a schematic of every angle of the ground track and of the launch window on the sphere, Figure 6 of the notes; the later figures move up by one.
+- Section 9 of the notes, interplanetary launch windows: the orbit plane through the site and a departure asymptote, the launch azimuth against time, the windows a safety sector leaves, the coast in the parking orbit. After Clarke (1963) and Sergeyevsky, Snyder & Cunniff (1983), with the Dragonfly launch of Ellison, Englander & McQuaide (2023) as example. References move to Section 10. Suggested by Donald Ellison.
+- `lsg.asymptoteAzimuth`, `lsg.interplanetaryWindows` and `lsg.plotInterplanetaryWindows`: azimuth toward an asymptote, the windows of one day, and their figure, Figure 11.
+- `lsg.plotDeparture`: a schematic of the site, the parking orbit, the hyperbola and its asymptote, on the sphere and in the orbit plane, Figure 10.
 - `examples/quickStart.m`, the calls of the README's quick start ready to run, and a button in the README that opens it in MATLAB Online.
 
 ### Changed

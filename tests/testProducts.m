@@ -1,5 +1,5 @@
 function tests = testProducts
-%TESTPRODUCTS Inclination ranges, sidereal time and launch windows.
+%TESTPRODUCTS Inclination ranges, sidereal time, launch and interplanetary windows.
 %
 %   results = runtests("tests")      % from the launchSiteGeometry folder
 tests = functiontests(localfunctions);
@@ -179,4 +179,86 @@ verifyEqual(testCase, height(w), 0);
 
 verifyError(testCase, @() lsg.launchWindows(sys, "s1", 0, 1, day), "lsg:launchWindows:equatorial");
 verifyError(testCase, @() lsg.launchWindows(sys, "s1", 4, 1, day), "MATLAB:validators:mustBeInRange");
+end
+
+% --------------------------------------------- interplanetary windows ----
+
+function testInterplanetaryWindowsContainAsymptote(testCase)
+% When a window opens and closes, the plane of a launch at the returned
+% azimuth contains the asymptote, and the satellite reaches it after
+% the returned arc. Checked with vectors; asymptotes North and South of the
+% site's latitude. Tolerance 1e-6 rad, as for the launch windows.
+sys = testCase.TestData.sys;
+for name = ["Cape Canaveral" "Kourou" "Baikonur" "Vandenberg" "Woomera"]
+    [lat, lon] = deal(sys.sites{name, "lat"}, sys.sites{name, "lon"});
+    for dec = deg2rad([-40 -10 0 20 40])
+        w = lsg.interplanetaryWindows(sys, name, 2, dec, datetime(2027, 6, 20));
+        verifyTrue(testCase, issorted(w.open) && all(w.close > w.open));
+        verifyEqual(testCase, w.arcOpen < pi, w.way == "short");
+        S   = [cos(dec)*cos(2); cos(dec)*sin(2); sin(dec)];
+        t   = [w.open; w.close];
+        az  = [w.azOpen; w.azClose].';
+        arc = [w.arcOpen; w.arcClose].';
+        [E, N, U] = lsg.topocentricFrame(lat + 0*az, lsg.siderealTime(t).' + lon);
+        v = sin(az) .* E + cos(az) .* N;
+        verifyEqual(testCase, cos(arc) .* U + sin(arc) .* v, repmat(S, 1, numel(t)), "AbsTol", 1e-6, name);
+    end
+end
+end
+
+function testInterplanetaryWindowsMatchSampling(testCase)
+% The windows are the times when an allowed azimuth points to the
+% asymptote: compared with the plane through the site and the asymptote
+% every minute, for safety sectors of every shape.
+sys = customSites([28.5 28.5 46 -31 0 60 28.5], [32 90 340 350 10 100 100], [111 90.5 90 45 80 290 60]);
+day = datetime(2027, 6, 20);
+t   = day + minutes(0.5:1440).';
+for k = 1:height(sys.sites)
+    s = sys.sites("s" + k, :);
+    width = mod(s.azMax - s.azMin, 2*pi);
+    for dec = deg2rad([-70 -35 -28.5 0 12 28.5 50])
+        w = lsg.interplanetaryWindows(sys, "s" + k, 1, dec, day);
+        [E, N] = lsg.topocentricFrame(s.lat + zeros(1, numel(t)), lsg.siderealTime(t).' + s.lon);
+        S  = [cos(dec)*cos(1); cos(dec)*sin(1); sin(dec)];
+        az = atan2(S.' * E, S.' * N).';
+        for way = ["short" "long"]
+            on = mod(az + pi*(way == "long") - s.azMin, 2*pi) <= width;
+            in = false(size(t));
+            for j = find(w.way == way).'          % also the same window one sidereal day earlier
+                for back = [0 2*pi/sys.earth.omega]
+                    in = in | (t >= w.open(j) - seconds(back) & t <= w.close(j) - seconds(back));
+                end
+            end
+            verifyEqual(testCase, in, on, "s" + k + ", " + way + " way, dec " + rad2deg(dec));
+        end
+    end
+end
+end
+
+function testInterplanetaryWindowsLimits(testCase)
+% One azimuth: an instant on each way. No azimuth reaches the asymptote: no
+% window. Every azimuth allowed: open all day. No listed safety sector: an
+% error, unless the azimuths are given.
+sys = testCase.TestData.sys;
+day = datetime(2027, 6, 20);
+w = lsg.interplanetaryWindows(sys, "Cape Canaveral", 1, 0.1, day, Azimuths=[pi/2 pi/2]);
+verifyEqual(testCase, sort(w.way), ["long"; "short"]);
+verifyEqual(testCase, seconds(w.close - w.open), [0; 0], AbsTol=1e-6);
+verifyEqual(testCase, [w.azOpen w.azClose], pi/2 * ones(2), AbsTol=1e-9);
+
+w = lsg.interplanetaryWindows(sys, "Cape Canaveral", 1, deg2rad(45), day, Azimuths=deg2rad([60 120]));
+verifyEqual(testCase, height(w), 0);
+
+w = lsg.interplanetaryWindows(sys, "Yavne", 1, 0.1, day, Azimuths=[0 2*pi]);
+verifyEqual(testCase, w.close - w.open, days([1; 1]));
+
+verifyError(testCase, @() lsg.interplanetaryWindows(sys, "Yavne", 1, 0.1, day), ...
+    "lsg:interplanetaryWindows:noSector");
+
+% A datetime with a time zone stands for its instant: 22:00 in New York is
+% 02:00 UTC of the next day.
+w   = lsg.interplanetaryWindows(sys, "Kourou", 1, 0.1, datetime(2027, 6, 19, 22, 0, 0, TimeZone="America/New_York"));
+ref = lsg.interplanetaryWindows(sys, "Kourou", 1, 0.1, day);
+w.open.TimeZone = "";
+verifyEqual(testCase, seconds(w.open - ref.open), zeros(height(ref), 1), AbsTol=1e-6);
 end

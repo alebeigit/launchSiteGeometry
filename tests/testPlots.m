@@ -106,8 +106,10 @@ lsg.plotRangeSafety(sys, Axes=nexttile(t));
 lsg.plotPlaneChange(sys, Axes=nexttile(t));
 lsg.plotRotationGain(sys, Parent=uipanel(fig));
 lsg.plotAngles(Parent=uipanel(fig));
+lsg.plotDeparture(Parent=uipanel(fig));
 lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), ...
     Parent=uipanel(fig));
+lsg.plotInterplanetaryWindows(sys, "Cape Canaveral", 0.2, 0.1, datetime(2027, 6, 20), Parent=uipanel(fig));
 drawnow;
 end
 
@@ -151,6 +153,17 @@ ax = lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetim
 drawnow;
 for k = 1:2
     verifyEqual(testCase, coveredPoints(ax(k)), 0, "plotLaunchWindows, panel " + k);
+end
+
+for dec = deg2rad([5.8 45 -20])
+    fig = newFigure(testCase, [0 0 1000 500]);
+    ax = lsg.plotInterplanetaryWindows(sys, "Cape Canaveral", 0.2, dec, datetime(2027, 6, 20), Parent=fig);
+    drawnow;
+    boxes = [getpixelposition(ax(1).Legend, true); getpixelposition(ax(2).Legend, true)];
+    verifyEqual(testCase, rectint(boxes(1, :), boxes(2, :)), 0, "the two legends overlap");
+    for k = 1:2
+        verifyEqual(testCase, coveredPoints(ax(k)), 0, "plotInterplanetaryWindows, panel " + k);
+    end
 end
 end
 
@@ -409,6 +422,36 @@ for k = 1:2
 end
 end
 
+function testDeparture(testCase)
+% Every angle of a departure is named, and no label covers another one. In
+% the orbit plane the perigee lies nuInf before s, and the hyperbola runs
+% above its asymptote, closer and closer.
+ax = lsg.plotDeparture(Parent=newFigure(testCase, [0 0 1000 520]));
+drawnow;
+names = {["u_0" "\psi" "\Omega" "\alpha_\infty" "\delta_\infty" "\phi" "\mathrm{Az}" "\hat{\mathbf{s}}" "hyperbola" "asymptote"]
+         ["\psi" "\nu_\infty" "coast, \psi - \nu_\infty" "\hat{\mathbf{s}}" "hyperbola" "asymptote"]};
+for k = 1:2
+    texts = findall(ax(k), "Type", "text", "-function", @(h) strlength(join(string(h.String), "")) > 0);
+    shown = erase(arrayfun(@(h) join(string(h.String), " "), texts), ["~" "$"]);
+    verifyTrue(testCase, all(ismember(names{k}, shown)), "panel " + k);
+    set(texts, Units="pixels");
+    boxes = vertcat(texts.Extent);
+    overlap = rectint(boxes, boxes);
+    verifyLessThan(testCase, max(overlap - diag(diag(overlap)), [], "all"), 1, "panel " + k);
+end
+asymptote = findobj(ax(2), "Type", "line", "LineStyle", "--");
+curves = findobj(ax(2), "Type", "line", "LineStyle", "-");
+[~, longest] = max(arrayfun(@(h) max(h.XData) * (numel(h.XData) > 2), curves));
+hyperbola = curves(longest);
+gap = hyperbola.YData - asymptote.YData(1);
+verifyTrue(testCase, all(gap > 0) && all(diff(gap) < 0));
+[~, r] = cart2pol(hyperbola.XData, hyperbola.YData);
+nu  = -atan2(hyperbola.YData(1), hyperbola.XData(1));          % perigee, from s
+ecc = -1 / cos(nu);
+verifyEqual(testCase, min(r), r(1), AbsTol=1e-12);
+verifyEqual(testCase, -asymptote.YData(1), r(1) * ecc / (ecc - 1) * sin(nu), AbsTol=1e-9);
+end
+
 function testLaunchWindowsFigure(testCase)
 % (a) the dots are the windows of lsg.launchWindows: on the path of the
 % site, on the trace of the plane, and where the site is at that time;
@@ -436,6 +479,29 @@ for k = 1:height(cases)
     dot = findall(ax(2), "Type", "line", "-regexp", "DisplayName", "^" + name);
     gap = hours(w.time(2) - w.time(1));
     verifyEqual(testCase, dot.YData, min(gap, 2*pi/sys.earth.omega/3600 - gap), AbsTol=1e-6);
+end
+end
+
+function testInterplanetaryFigure(testCase)
+% (a) every trace leaves the path of the site and ends at the asymptote;
+% (b) the dots are the ends of the windows of lsg.interplanetaryWindows. A
+% safety sector that runs through North, and windows that close on the next
+% day, included.
+sys = testCase.TestData.sys;
+[dec, day] = deal(0.1, datetime(2027, 6, 20));
+for name = ["Cape Canaveral" "Baikonur" "Vandenberg" "Woomera"]
+    ax = lsg.plotInterplanetaryWindows(sys, name, 1, dec, day, Parent=newFigure(testCase, [0 0 1000 500]));
+    w  = lsg.interplanetaryWindows(sys, name, 1, dec, day);
+    verifyEqual(testCase, height(w), 2, name);
+    traces = findall(ax(1), "Type", "line", "-regexp", "DisplayName", " way (opens|closes)");
+    verifyNumElements(testCase, traces, 4, name);
+    for h = traces.'
+        verifyEqual(testCase, h.YData([1 end]), rad2deg([sys.sites{name, "lat"} dec]), "AbsTol", 1e-3, name);
+        verifyEqual(testCase, sind(h.XData(end)), 0, "AbsTol", 1e-4, name);
+    end
+    dots = findall(ax(2), "Type", "line", "Marker", "o");
+    y = cell2mat(get(dots, "YData"));
+    verifyEqual(testCase, sort(y(:)), sort(rad2deg([w.azOpen; w.azClose])), "AbsTol", 1e-9, name);
 end
 end
 
