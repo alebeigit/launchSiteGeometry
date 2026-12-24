@@ -40,7 +40,7 @@ The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of le
 ## Requirements
 
 - MATLAB R2022a or later (developed and tested on R2023a). No toolboxes.
-- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe`, `lsg.animateAzimuth` and `lsg.animateNormal`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Version 2.1.1 or later. Clone it beside this repository:
+- [plotAngleArc3d](https://github.com/alebeigit/plotAngleArc3d), for the angle arcs of `lsg.plotGlobe`, `lsg.animateAzimuth` and `lsg.animateNormal`. Every other function works without it, `lsg.plotGlobe` with several azimuths included. Version 2.2.0 or later. Clone it beside this repository:
 
 ```
 git clone https://github.com/alebeigit/plotAngleArc3d.git

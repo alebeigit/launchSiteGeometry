@@ -7,11 +7,11 @@ addpath(root);
 
 % plotAngleArc3d draws the angle arcs of the globe. Use the one on the path
 % or the clone beside this repository; if there is none, download version
-% 2.1.1 to the temporary folder, for this session.
+% 2.2.0 to the temporary folder, for this session.
 if exist("plotAngleArc3d", "file") ~= 2
     folder = fullfile(fileparts(root), "plotAngleArc3d");
     if ~isfolder(folder)
-        commit = "e0f67f4cd67198bb3ded3b117b7d66268f8d1105";   % 2.1.1
+        commit = "4f37a1f1455264b1fad7dab8df37928074d2cdaf";   % 2.2.0
         folder = fullfile(tempdir, "plotAngleArc3d-" + commit);
         if ~isfolder(folder)
             unzip("https://github.com/alebeigit/plotAngleArc3d/archive/" + commit + ".zip", tempdir);

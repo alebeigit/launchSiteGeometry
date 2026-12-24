@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - The right ascension counted from the node is written α_u (`raU` in the code) instead of λ_u: it is not a longitude. The longitude of the launch site is λ₀ everywhere.
 - Section 6 of the notes finds the argument of latitude of the launch site, u₀, and drops the separate derivation of α_u(u₀), which follows from u₀.
 - The notes are read on GitHub; the links to nbviewer are gone.
+- plotAngleArc3d 2.2.0 instead of 2.1.1, in the tests, in `examples/quickStart.m` and in the requirements. The figures do not change.
 
 ## [2.1.0] - 2026-12-16
 
