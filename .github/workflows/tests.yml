@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: alebeigit/plotAngleArc3d
-          ref: 4f37a1f1455264b1fad7dab8df37928074d2cdaf   # 2.2.0
+          ref: 59ff59c6eff2e1d463f8a427cadce1136f322b9c   # 2.2.0
           path: plotAngleArc3d
 
       - uses: matlab-actions/setup-matlab@v3

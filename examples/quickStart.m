@@ -11,7 +11,7 @@ addpath(root);
 if exist("plotAngleArc3d", "file") ~= 2
     folder = fullfile(fileparts(root), "plotAngleArc3d");
     if ~isfolder(folder)
-        commit = "4f37a1f1455264b1fad7dab8df37928074d2cdaf";   % 2.2.0
+        commit = "59ff59c6eff2e1d463f8a427cadce1136f322b9c";   % 2.2.0
         folder = fullfile(tempdir, "plotAngleArc3d-" + commit);
         if ~isfolder(folder)
             unzip("https://github.com/alebeigit/plotAngleArc3d/archive/" + commit + ".zip", tempdir);
