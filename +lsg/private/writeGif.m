@@ -5,7 +5,7 @@ function writeGif(file, frame, n, sz, delay)
 % delay is the time per frame [s]. One palette of 256 colors serves every
 % frame, so that flat areas do not flicker: white, for the background; the
 % 32 most frequent other colors of a sample of frames, exactly, so that
-% flat areas (the globe, the shaded sectors) keep their color; and 223
+% flat areas (the globe, the shaded safety sectors) keep their color; and 223
 % colors fitted to the remaining pixels of the sample. Each pixel takes
 % the nearest color of the palette.
 sample = 1:ceil(n/8):n;

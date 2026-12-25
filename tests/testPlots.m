@@ -420,6 +420,31 @@ for k = 1:2
     overlap = rectint(boxes, boxes);
     verifyLessThan(testCase, max(overlap - diag(diag(overlap)), [], "all"), 1, "panel " + k);
 end
+
+% The site at injection and the satellite later, on the sphere behind their
+% markers, are 48 deg apart on an orbit of the inclination of (4). The
+% Greenwich meridian is 48 deg West of the site, then turns 13 deg East.
+P = zeros(3, 2);
+greenwich = zeros(1, 2);
+green = findall(ax(2), "Type", "line", "LineStyle", ":").Color;
+for k = 1:2
+    toCamera = (ax(k).CameraPosition - ax(k).CameraTarget).' / norm(ax(k).CameraPosition - ax(k).CameraTarget);
+    dots = findall(ax(k), "Type", "line", "Marker", "o");
+    q = cell2mat(get(dots, {"XData" "YData" "ZData"})).';
+    q = q - toCamera * (toCamera.' * q);
+    q = q + toCamera * sqrt(1 - sum(q.^2));
+    P(:, k) = q(:, abs(q(3, :)) > 1e-6);                             % not the node, on the equator
+    lines = findall(ax(k), "Type", "line", "LineStyle", "-", "Color", green);
+    [~, tallest] = max(arrayfun(@(h) max(h.ZData), lines));
+    p = lines(tallest);
+    greenwich(k) = median(atan2d(p.YData, p.XData));
+end
+site = atan2d(P(2, 1), P(1, 1));
+verifyEqual(testCase, asind(P(3, 1)), 30, AbsTol=1e-6);
+verifyEqual(testCase, acosd(P(:, 1).' * P(:, 2)), 48, AbsTol=1e-6);
+normal = cross(P(:, 1), P(:, 2)) / sind(48);
+verifyEqual(testCase, normal(3), cosd(30) * sind(45), AbsTol=1e-6);
+verifyEqual(testCase, mod([site - greenwich(1), diff(greenwich)], 360), [48 13], AbsTol=1e-6);
 end
 
 function testDeparture(testCase)
@@ -450,6 +475,20 @@ nu  = -atan2(hyperbola.YData(1), hyperbola.XData(1));          % perigee, from s
 ecc = -1 / cos(nu);
 verifyEqual(testCase, min(r), r(1), AbsTol=1e-12);
 verifyEqual(testCase, -asymptote.YData(1), r(1) * ecc / (ecc - 1) * sin(nu), AbsTol=1e-9);
+
+% In space, the same hyperbola: perigee radius, eccentricity and direction
+% of the asymptote. The azimuth arc ends in its plane.
+lines = findobj(ax(1), "Type", "line", "LineStyle", "-");
+curve = lines(arrayfun(@(h) isequal(h.Color, hyperbola.Color) && norm([h.XData(1) h.YData(1) h.ZData(1)]) > 1.2, lines));
+H = [curve.XData; curve.YData; curve.ZData];
+R = vecnorm(H);
+verifyEqual(testCase, R(1), r(1), AbsTol=1e-9);
+verifyEqual(testCase, R, r(1) * (1 + ecc) ./ (1 + ecc * (H(:, 1).' * H) ./ (R * R(1))), AbsTol=1e-9);
+dashed = findobj(ax(1), "Type", "line", "LineStyle", "--");
+s = [diff(dashed.XData([1 end])); diff(dashed.YData([1 end])); diff(dashed.ZData([1 end]))];
+verifyEqual(testCase, H(:, 1).' * s / (R(1) * norm(s)), cos(nu), AbsTol=1e-9);
+normal = cross(H(:, 1), H(:, end)) / norm(cross(H(:, 1), H(:, end)));
+verifyEqual(testCase, normal.' * s, 0, AbsTol=1e-9);
 end
 
 function testLaunchWindowsFigure(testCase)
@@ -484,8 +523,10 @@ end
 
 function testInterplanetaryFigure(testCase)
 % (a) every trace leaves the path of the site and ends at the asymptote;
-% (b) the dots are the ends of the windows of lsg.interplanetaryWindows. A
-% safety sector that runs through North, and windows that close on the next
+% (b) the dots are the ends of the windows of lsg.interplanetaryWindows, the
+% curves are the azimuths of lsg.asymptoteAzimuth, the band is the safety
+% sector; the legend gives the times and the ticks are 3 h apart. A safety
+% sector that runs through North, and windows that close on the next
 % day, included.
 sys = testCase.TestData.sys;
 [dec, day] = deal(0.1, datetime(2027, 6, 20));
@@ -502,6 +543,32 @@ for name = ["Cape Canaveral" "Baikonur" "Vandenberg" "Woomera"]
     dots = findall(ax(2), "Type", "line", "Marker", "o");
     y = cell2mat(get(dots, "YData"));
     verifyEqual(testCase, sort(y(:)), sort(rad2deg([w.azOpen; w.azClose])), "AbsTol", 1e-9, name);
+
+    s  = sys.sites(name, :);
+    x0 = s.lon + lsg.siderealTime(day) - 1;
+    [short, arc] = lsg.asymptoteAzimuth(s.lat, dec, x0 + sys.earth.omega * linspace(0, 86400, 2881)); %#ok<ASGLU>
+    ways = {"short", short; "long", mod(short + pi, 2*pi)};
+    for k = 1:2
+        curve = findall(ax(2), "Type", "line", "DisplayName", "the " + ways{k, 1} + " way");
+        drawn = ~isnan(curve.YData);
+        verifyGreaterThan(testCase, nnz(drawn), 700, name);
+        verifyEqual(testCase, curve.XData, linspace(0, 24, 2881), "AbsTol", 1e-9, name);
+        verifyEqual(testCase, curve.YData(drawn), rad2deg(ways{k, 2}(drawn)), "AbsTol", 1e-9, name);
+        row  = w(w.way == ways{k, 1}, :);
+        dot  = dots(arrayfun(@(h) isequal(h.MarkerFaceColor, curve.Color), dots));
+        time = mod(seconds([row.open row.close] - day), 2*pi/sys.earth.omega) / 3600;
+        verifyEqual(testCase, [dot.XData; dot.YData], [time; rad2deg([row.azOpen row.azClose])], "AbsTol", 1e-6, name);
+        for event = ["opens" "closes"; "open" "close"]
+            label = ways{k, 1} + " way " + event(1) + " " + string(row.(event(2)), "HH:mm") + ":";
+            verifyNumElements(testCase, traces(startsWith(string({traces.DisplayName}), label)), 1, label);
+        end
+    end
+    band = findall(ax(2), "Type", "patch");
+    edges = unique(round(rad2deg(mod([s.azMin s.azMax], 2*pi)), 6));
+    drawn = unique(round(cell2mat(arrayfun(@(h) h.YData(:), band, UniformOutput=false)), 6));
+    verifyTrue(testCase, all(ismember(edges, drawn)), name);
+    ticks = findall(ax(1), "Type", "line", "Marker", "|");
+    verifyEqual(testCase, mod(ticks.XData, 360), mod(rad2deg(x0) + 45.1231 * (0:7), 360), "AbsTol", 1e-2, name);
 end
 end
 

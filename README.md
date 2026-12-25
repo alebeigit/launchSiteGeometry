@@ -7,7 +7,7 @@
 
 <p align="center"><img src="images/cover.png" width="480" alt="Cover: Launch Site Geometry, the globe with the orbit plane through Cape Canaveral, the relation cos i = cos phi sin Az, and the contents of these notes"></p>
 
-The geometry of launching into orbit from a site on the Earth, in MATLAB. The `lsg` package relates the latitude of a launch site, the launch azimuth and the inclination of the orbit, and builds on that relation: which orbits each site reaches directly and within its range-safety sector, the speed gained from the Earth's rotation, the ground track of the first revolution, the daily launch windows into a given orbit plane, and the cost of a plane change when the site cannot reach the orbit directly.
+The geometry of launching into orbit from a site on the Earth, in MATLAB. The `lsg` package relates the latitude of a launch site, the launch azimuth and the inclination of the orbit, and builds on that relation: which orbits each site reaches directly and within its range-safety sector, the speed gained from the Earth's rotation, the ground track of the first revolution, the daily launch windows into a given orbit plane or toward another planet, and the cost of a plane change when the site cannot reach the orbit directly.
 
 The notebook [launchSiteGeometry.ipynb](launchSiteGeometry.ipynb) is a set of lecture notes on the subject. It derives each equation, discusses each figure, and shows the `lsg` call that reproduces it. GitHub shows it with every figure.
 
@@ -97,7 +97,7 @@ Every function has a help header with inputs, outputs, units and sources: `help 
 3. The inverse relation and its symmetries
 4. Which site reaches which orbit
 5. The Earth's rotation
-6. Range safety
+6. Range safety and ground tracks
 7. Launch windows
 8. Plane change when the site cannot reach the orbit
 9. Interplanetary launch windows
@@ -211,7 +211,7 @@ plotting    plotGlobe, plotAzimuthCurves, plotReachMap, plotRotationGain,
 | `lsg.groundTrack(lat0, lon0, az, t, n, omega)` | site, azimuth, times, mean motion, rotation rate | `[lat, lon]` |
 | `lsg.planeChangeDv(v1, v2, dInc)` | numbers or arrays | `dv` |
 | `lsg.siderealTime(t)` | `datetime` (UTC) | `theta` |
-| `lsg.asymptoteAzimuth(lat, dec, ra)` | numbers or arrays; `ra` of the site minus that of the asymptote | `[az, arc]` |
+| `lsg.asymptoteAzimuth(lat, dec, x)` | numbers or arrays; `x`: right ascension of the site minus that of the asymptote | `[az, arc]` |
 | `lsg.inclinationRange(sys, names)` | sites | table: `lat, incMin, incMax, incMinSafe, incMaxSafe` |
 | `lsg.launchWindows(sys, site, inc, raan, day)` | one site, one orbit plane, one UTC day | table: `time, pass, azimuth, safe` |
 | `lsg.interplanetaryWindows(sys, site, ra, dec, day, Azimuths=)` | one site, one asymptote, one UTC day | table: `way, open, close, azOpen, azClose, arcOpen, arcClose` |
@@ -258,7 +258,7 @@ A custom file or struct with the same fields can be passed to `lsg.loadSites`. T
 - Angles in radians in every function; the figures show degrees.
 - Latitude positive North, longitude positive East.
 - Azimuth measured from North toward East, in [0, 2π). The launch azimuth is that of the inertial velocity at injection; `lsg.rotationGain` gives the corresponding Earth-fixed azimuth.
-- Inertial angles: right ascension (counted from the vernal equinox, or from the ascending node), argument of latitude, inclination, launch azimuth. Earth-fixed angles: longitude (counted from Greenwich) and the azimuth `azRel`. Latitude is the same in both frames; the Greenwich sidereal time is the angle between them. Right ascensions are counted from the equinox of date: those given in the J2000 frame need the precession (Section 9 of the notebook).
+- Inertial angles: right ascension (counted from the vernal equinox, or from the ascending node), argument of latitude, inclination, launch azimuth. Earth-fixed angles: longitude (counted from Greenwich) and the azimuth `azRel`. Latitude is the same in both frames; the Greenwich sidereal time is the angle between them. Right ascensions and declinations refer to the equinox and the equator of date: those given in the J2000 frame need the precession, on both angles (Section 9 of the notebook, and the help of `lsg.interplanetaryWindows`).
 - Distances in km, speeds in km/s, times in s, unless a help header says otherwise.
 - Inclination in [0, π]: prograde orbits below π/2, retrograde above.
 
@@ -274,7 +274,7 @@ With φ the site latitude, Az the launch azimuth, i the inclination, u₀ the ar
 | (21), (18) | u₀ = atan2(sin φ, cos φ cos Az), α_u = atan2(cos i sin u₀, cos u₀) | `siteInPlane` |
 | (19) | λ(t) = λ₀ + α_u(u) − α_u(u₀) − ω_E (t − t₀) | `groundTrack` |
 | (22) | window when θ_G(t) = (Ω + α_u − λ₀) mod 360° | `launchWindows` |
-| (24) | time between windows: (180° − 2α_asc)/ω_E from ascending to descending, (180° + 2α_asc)/ω_E back, sin α_asc = tan φ / tan i | `plotLaunchWindows` |
+| (24) | time between windows: (180° − 2α_u,asc)/ω_E from ascending to descending, (180° + 2α_u,asc)/ω_E back, sin α_u,asc = tan φ / tan i | `plotLaunchWindows` |
 | (14) | gain ≈ v_eq cos i − (v_eq² / 2v)(cos² φ − cos² i) | `rotationGain` (exact form) |
 | (25) | Δv = √((v₂ − v₁)² + 4 v₁ v₂ sin²(Δi/2)) | `planeChangeDv` |
 | (31) | window toward an asymptote when θ_G(t) = (α∞ + α_u(u₀) − α_u(u∞) − λ₀) mod 360°, sin u∞ = sin δ∞ / sin i | `interplanetaryWindows` |
@@ -294,9 +294,9 @@ results = runtests("tests")
 
 | File | What is checked |
 |---|---|
-| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; the azimuths inside and outside the safety sector, its ends included; (20) and (21) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; (32) against the plane of the site and the asymptote; the frame; the data loader, with incomplete and invalid custom sites |
-| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths, and the one Vandenberg's safety sector allows); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their safety sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns); Clarke (1963) (azimuths that never reach an asymptote); Sergeyevsky, Snyder & Cunniff (1983), Fig. 14; Ellison, Englander & McQuaide (2023), Tables 2 and 3 (liftoff and node on four days); Richard & Roth (1965) and Richard, Clarke, Roth & Kirhofer (1965) (launch times to Mars and to the Moon at several azimuths, and coast times) |
-| `testProducts.m` | the reachable inclinations against dense sampling of the safety sector, for every safety sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it; which windows lie in the safety sector; the interplanetary windows against the plane through the site and the asymptote, and against sampling every minute, for every safety sector shape |
+| `testKernels.m` | With the equation numbers above: (4) against the angular momentum of the injection state; the inclination is constant along the ground track; the symmetries and bounds of (4); (9) inverts (4) and its limits; the azimuths inside and outside the safety sector, its ends included; (21) and (18) against the orbit elements of the injection state; the rotation gain and the Earth-fixed azimuth against velocity vectors; the ground track against the rotated orbit; (25) against velocity vectors; (32) against the plane of the site and the asymptote; the frame; the data loader, with incomplete and invalid custom sites |
+| `testLiterature.m` | Curtis (2005), Example 6.10 and Problem 6.30 (launch azimuths, and the one Vandenberg's safety sector allows); Vallado (2013), Table 6-2 (the inclination limits of the 15 sites whose printed limits follow from their safety sectors), Example 6-4 (plane change) and Example 6-7 (plane change split between two burns); Clarke (1963) (azimuths that never reach an asymptote); Sergeyevsky, Snyder & Cunniff (1983), Fig. 14; Ellison, Englander & McQuaide (2023), Tables 2 and 3 (predicted liftoff and node on four days); Richard & Roth (1965) and Richard, Clarke, Roth & Kirhofer (1965) (launch times to Mars, on eight trajectories, and to the Moon at several azimuths, and coast times) |
+| `testProducts.m` | the reachable inclinations against dense sampling of the safety sector, for every safety sector shape; sidereal time against Vallado (2013), Example 3-5; at each window the site lies in the orbit plane; a single window at the vertex, none beyond it; which windows lie in the safety sector; the interplanetary windows against the plane through the site and the asymptote, and against sampling every minute, for every safety sector shape; an asymptote at the zenith, two openings in one day, invalid azimuths |
 | `testPlots.m` | no legend or label covers a curve, marker or reference line, nor leaves MATLAB's default window; every text is LaTeX, whatever the session's defaults, and no global graphics default changes; the globe marks one point per great circle, farthest from the equator, draws its markers in front of the whole globe, its traces translucent with arrowheads, its color scale over the site's inclinations, its angles and dotted radii from the center, hides far-side coastlines and looks along the line of nodes; the map segments, ground tracks, rotation-gain and plane-change curves and window dots equal the kernels; the traces of the interplanetary windows end at the asymptote, and the hyperbola of the schematic approaches its own; the animations write their frames at the size asked, also beyond the screen's; site names with special characters, a site at a pole and a very narrow safety sector |
 
 ## Figures
@@ -319,7 +319,7 @@ results = runtests("tests")
 
 ![Launch windows from Baikonur: the trace of the orbit plane and the path of the site in latitude against right ascension, and the time between windows against site latitude](images/launch_windows_baikonur.png)
 
-**Interplanetary launch windows.** An orbit is a plane, an escape is only a direction: the orbit plane can turn about the departure asymptote as the Earth turns, and the window lasts hours instead of an instant. The windows from Cape Canaveral for the first day of the 2027 launch period of Dragonfly: Ellison, Englander & McQuaide (2023). (a) Seen from the stars, the site (thick while a window is open) and the orbits to the asymptote when each window opens and closes. (b) The launch azimuth against the time of day; a window is open while it lies in the safety sector.
+**Interplanetary launch windows.** An orbit is a plane, an escape is only a direction: the orbit plane can turn about the departure asymptote as the Earth turns, and the window lasts hours instead of an instant. The windows from Cape Canaveral for the first day of the 2027 launch period studied for Dragonfly by Ellison, Englander & McQuaide (2023); the launch is now planned for July 2028: NASA (2024). Real windows are shorter: the launcher must carry propellant for the worst azimuth it accepts. (a) Seen from the stars, the site (thick while a window is open) and the orbits to the asymptote when each window opens and closes. (b) The launch azimuth against the time of day; a window is open while it lies in the safety sector.
 
 ![Interplanetary launch windows from Cape Canaveral: the orbits from the path of the site to the departure asymptote, and the launch azimuth against the time of day, inside the safety sector for two windows](images/interplanetary_windows_dragonfly.png)
 
@@ -332,6 +332,7 @@ results = runtests("tests")
 - Curtis, H. D. (2005). *Orbital Mechanics for Engineering Students*. Elsevier. Eqs. (6.21), (6.24); Sec. 6.9; Examples 4.7, 6.10; Problem 6.30.
 - Ellison, D. H., Englander, J. A., & McQuaide, M. E. (2023). *Dragonfly Preliminary Launch Targeting*. AAS Paper 23-223. Eqs. (1)–(27); Tables 2–3.
 - Larson, W. J., & Wertz, J. R. (Eds.) (1999). *Space Mission Analysis and Design*, 3rd ed. Microcosm Press. Sec. 6.4; Fig. 6-5.
+- NASA (2024). *NASA Awards Launch Services Contract for Dragonfly Mission*. https://www.nasa.gov/news-release/nasa-awards-launch-services-contract-for-dragonfly-mission/ (accessed 2026-12-24).
 - Natural Earth. *1:110m Physical Vectors, Coastline*. Public domain. https://www.naturalearthdata.com/ (accessed 2026-12-13).
 - Prussing, J. E., & Conway, B. A. (1993). *Orbital Mechanics*. Oxford University Press. Sec. 6.6.
 - Richard, R. J., Clarke, V. C., Jr., Roth, R. Y., & Kirhofer, W. E. (1965). *Earth–Moon Trajectories, 1965–70*. JPL Technical Report 32-503, Rev. 1. Pp. v–xxi, 3.

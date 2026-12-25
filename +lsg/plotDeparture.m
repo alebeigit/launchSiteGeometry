@@ -22,6 +22,7 @@ function ax = plotDeparture(opts)
 %       coast runs from above the site to the perigee of the hyperbola,
 %       where the departure burn takes place. nuInf is the true anomaly
 %       of the asymptote: the coast is the arc psi - nuInf.
+%   Dotted: from the site up to the parking orbit, and the line of perigee.
 %   Coral: angles along the orbit. Blue: right ascensions and the hyperbola.
 %   Dark: the other angles.
 %
@@ -42,8 +43,8 @@ end
 [globe, meridian, along, arrow2, angleAt, point, label, onSphere] = sphereTools();
 
 % Example departure: the angles drawn.
-[inc, node, u0, uInf] = deal(deg2rad(50), deg2rad(20), deg2rad(30), deg2rad(155));
-ecc = 3.2;
+[inc, node, u0, uInf] = deal(deg2rad(40), deg2rad(20), deg2rad(25), deg2rad(145));
+ecc = 4.5;
 rp  = 1.65;                                        % parking orbit, in Earth radii
 psi = uInf - u0;
 nu  = acos(-1 / ecc);                              % true anomaly of the asymptote
@@ -61,7 +62,7 @@ layout = tiledlayout(opts.Parent, 1, 2, TileSpacing="tight", Padding="compact");
 ax = [nexttile(layout), nexttile(layout)];
 
 % (a) The sphere, and the departure in space around it.
-d = globe(ax(1), node, inc, deg2rad(88), 14);
+d = globe(ax(1), node, inc, deg2rad(82), 14);
 right = cross([0; 0; 1], d.toCamera) / norm(cross([0; 0; 1], d.toCamera));
 set(ax(1), Clipping="off", CameraTarget=ax(1).CameraTarget + 0.35 * right.' + [0 0 0.2], ...
     CameraPosition=ax(1).CameraPosition + 0.35 * right.' + [0 0 0.2], CameraViewAngle=1.25 * ax(1).CameraViewAngle);
@@ -70,14 +71,14 @@ space = @(u, r) r .* ([cos(node); sin(node); 0] * cos(u) + ...
 draw  = @(p, dash, color, width) plot3(ax(1), p(1, :), p(2, :), p(3, :), dash, Color=color, LineWidth=width);
 s = space(uInf, 1);
 for k = 1:2, meridian(d, ra(k), dark, "-", ""); end
-along(d, inc, 0, u0, 5, coral, "$u_0$");
-along(d, inc, u0, uInf, 5, coral, "$\psi$", 0.6);
+along(d, inc, 0, u0, 3.5, coral, "$u_0$", 0.05);
+along(d, inc, u0, uInf, 3.5, coral, "$\psi$", 0.6);
 along(d, 0, 0, node, -9, blue, "$\Omega$", 0.6);
 along(d, 0, 0, ra(2), -24, blue, "$\alpha_\infty$", 0.55);
 [E, N, U] = lsg.topocentricFrame(lat(1), ra(1));
 angleAt(d, U, N, E, az, "$\mathrm{Az}$");
 arrow2(d, onSphere(ra(1), linspace(0, lat(1), 200)), dark);
-label(d, onSphere(ra(1), lat(1) / 2), "~$\phi$", dark, "left", "middle");
+label(d, onSphere(ra(1), 0.38 * lat(1)), "~$\phi$", dark, "left", "middle");
 arrow2(d, onSphere(ra(2), linspace(0, lat(2), 200)), dark);
 label(d, onSphere(ra(2), lat(2) / 2), "$\delta_\infty$~", dark, "right", "middle");
 draw(s * [1 1.6], "-", dark, 1.5);

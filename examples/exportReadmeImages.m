@@ -34,9 +34,9 @@ fig = figure(Position=[0 0 1000 460]);
 lsg.plotLaunchWindows(sys, "Baikonur", deg2rad(51.6), deg2rad(120), datetime(2026, 12, 13), Parent=fig);
 saveImage(fig, imageFolder, "launch_windows_baikonur.png");
 
-ra = deg2rad(13.38526 + 4612.4/3600 * 0.2747);          % from the equinox of J2000 to that of date
+[ra, dec] = deal(deg2rad(13.7408), deg2rad(5.9683));    % of date: Section 9 of the notes
 fig = figure(Position=[0 0 1000 500]);
-lsg.plotInterplanetaryWindows(sys, "Cape Canaveral", ra, deg2rad(5.819545), datetime(2027, 6, 20), Parent=fig);
+lsg.plotInterplanetaryWindows(sys, "Cape Canaveral", ra, dec, datetime(2027, 6, 20), Parent=fig);
 saveImage(fig, imageFolder, "interplanetary_windows_dragonfly.png");
 
 lsg.animateAzimuth(sys, "Cape Canaveral", fullfile(imageFolder, "azimuth_sweep.gif"));

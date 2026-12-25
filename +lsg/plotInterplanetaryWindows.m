@@ -34,7 +34,7 @@ function ax = plotInterplanetaryWindows(sys, site, ra, dec, day, opts)
 %
 % EXAMPLE
 %   figure, lsg.plotInterplanetaryWindows(lsg.loadSites(), "Cape Canaveral", ...
-%       deg2rad(13.385), deg2rad(5.820), datetime(2027, 6, 20));
+%       deg2rad(13.741), deg2rad(5.968), datetime(2027, 6, 20));
 
 arguments
     sys
@@ -99,9 +99,9 @@ end
 plot(ax(1), [-360 0], deg([dec dec]), "p", MarkerSize=12, MarkerFaceColor=st.ink, MarkerEdgeColor="w", ...
     Clipping="off", DisplayName=sprintf("asymptote, $\\delta_\\infty = %.1f^\\circ$", deg(dec)));
 
-% The site every 3 h, below its path, where no curve or dot is near.
+% The site every 3 h, below or else above its path, where no curve or dot is near.
 top = min(90, 15 * ceil((deg(top) + 5) / 15));
-xh  = wrapped(x0 + omega * 3600 * (0:3:21));
+xh  = mod(deg(x0 + omega * 3600 * (0:3:21)), 360) - 360;
 plot(ax(1), xh, deg(lat) + 0*xh, "|", Color=st.ink, MarkerSize=6, LineWidth=1, HandleVisibility="off");
 xlim(ax(1), [-360 0]);  xticks(ax(1), -360:45:0);
 ylim(ax(1), [-top top]);  yticks(ax(1), -90:15:90);
@@ -113,11 +113,14 @@ title(ax(1), sprintf("(a) %s on %s%s", texName(site), string(day0, "yyyy-MM-dd")
 curves = findall(ax(1), "Type", "line");
 P = [cell2mat(get(curves, "XData").'); cell2mat(get(curves, "YData").')].';
 for k = 1:numel(xh)
-    box = [xh(k) - 9, xh(k) + 9, deg(lat) - top/20 - top/9, deg(lat) - top/20];       % room of the label
-    if any(P(:, 1) > box(1) & P(:, 1) < box(2) & P(:, 2) > box(3) & P(:, 2) < box(4)), continue, end
-    if box(1) < -360 || box(2) > 0, continue, end
-    text(ax(1), xh(k), box(4), 3*(k - 1) + " h", st.small{:}, Color=st.ink, ...
-        HorizontalAlignment="center", VerticalAlignment="top", Clipping="on");
+    if xh(k) < -351 || xh(k) > -9, continue, end
+    for side = [-1 1]
+        y = deg(lat) + side * top * [1/20, 1/20 + 1/9];                               % room of the label
+        if any(abs(P(:, 1) - xh(k)) < 9 & P(:, 2) > min(y) & P(:, 2) < max(y)), continue, end
+        text(ax(1), xh(k), mean(y), 3*(k - 1) + " h", st.small{:}, Color=st.ink, ...
+            HorizontalAlignment="center", VerticalAlignment="middle", Clipping="on");
+        break
+    end
 end
 legend(ax(1), st.small{:}, Location="southoutside", Box="off", TextColor=st.ink);
 

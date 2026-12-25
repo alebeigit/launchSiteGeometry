@@ -111,10 +111,11 @@ function testDragonfly2023(testCase)
 % Ellison, Englander & McQuaide (2023), Tables 2 and 3: liftoff predicted
 % for the first and the last day of the 2027 and 2028 launch periods, due
 % East from 28.6266 deg N (geodetic), 80.6205 deg W, and node of the orbit.
-% Their right ascensions are counted from the equinox of J2000: with the
-% precession in right ascension, 4612.4 arcsec per century (Vallado (2013),
-% Eq. (3-88)), they become those of the date. The rest, below 15 s, comes
-% from the motion of the pole and from the Earth model.
+% Their asymptotes are in the frame of J2000. The published times follow if
+% the equator of J2000 is taken as that of the Earth, so that only the
+% origin of right ascension moves, 4612.4 arcsec per century (Vallado
+% (2013), Eq. (3-88)). The pole of date changes them by about a minute:
+% Section 9 of the notes.
 day = datetime([2027 6 20; 2027 7 10; 2028 7 5; 2028 7 25]);
 published = day + [duration(17, 39, 20); duration(16, 12, 8); duration(16, 52, 17); duration(15, 19, 33)];
 ra   = deg2rad([13.38526; 0.252079; 27.758164; 13.571114]);
@@ -126,8 +127,6 @@ s.earth = testCase.TestData.sys.earth;
 s.sites = struct("name", "CCSFS", "lat", rad2deg(lat), "lon", -80.6205, "azMin", 90, "azMax", 90);
 precession = deg2rad(4612.4/3600) * years(day - datetime(2000, 1, 1, 12, 0, 0)) / 100;
 for k = 1:4
-    w = lsg.interplanetaryWindows(s, "CCSFS", ra(k), dec(k), day(k));
-    verifyEqual(testCase, seconds(w.open(w.way == "long") - published(k)), -50, AbsTol=51);   % as given
     w = lsg.interplanetaryWindows(s, "CCSFS", ra(k) + precession(k), dec(k), day(k));
     open = w.open(w.way == "long");
     verifyEqual(testCase, seconds(open - published(k)), 0, AbsTol=15);
@@ -139,11 +138,13 @@ end
 
 function testJPLTables1965(testCase)
 % Launch times printed by JPL for Cape Kennedy, the long way.
-% Richard & Roth (1965), pp. 2181 and 2550: three Earth-Mars trajectories of
-% 1971, seven azimuths each, with the coast in the parking orbit. The first
-% and the last burn cover 23 and 25 deg of arc, the last one ends 12 deg
-% after perigee, and the parking orbit takes 14.689 s per degree (p. xxiv).
-% Asymptotes are printed to 0.01 deg, or 2.4 s of time.
+% Richard & Roth (1965), pp. 2181 and 2550: the eight Earth-Mars trajectories
+% of the two pages, seven azimuths each, with the coast in the parking
+% orbit. The first and the last burn cover 23 and 25 deg of arc, the last
+% one ends 12 deg after perigee, and the parking orbit takes 14.689 s per
+% degree (p. xxiv).
+% Asymptotes are printed to 0.01 deg: half of it in declination is worth
+% 10 s of time at azimuth 90 deg when, as in June, |dec| is close to |lat|.
 % Richard, Clarke, Roth & Kirhofer (1965), p. 3: the same geometry toward
 % the Moon, with the aiming point in place of the asymptote.
 s.name  = "JPL";
@@ -152,18 +153,28 @@ s.sites = struct("name", {"Mars" "Moon"}, "lat", {28.28 28.3106}, "lon", {-80.5 
     "azMin", 90, "azMax", 90);
 mars = {datetime(1971, 6, 26), 39.201, -26.93, 316.28, ["11:59:44" "13:15:45" "14:54:36" "16:57:46" ...
             "18:53:13" "19:40:38" "19:54:03"], [1744.9 1542.7 1252.1 866.5 494.2 341.0 298.9]
+        datetime(1971, 6, 26), 37.612, -27.07, 315.70, ["11:58:11" "13:14:31" "14:53:56" "16:58:13" ...
+            "18:55:08" "19:41:05" "19:53:22"], [1731.2 1528.2 1235.9 846.8 469.8 321.3 282.7]
+        datetime(1971, 6, 26), 36.171, -27.20, 315.14, ["11:56:37" "13:13:15" "14:53:09" "16:58:30" ...
+            "18:56:53" "19:41:22" "19:52:36"], [1718.5 1514.6 1220.8 828.5 446.7 302.9 267.7]
+        datetime(1971, 6, 26), 34.863, -27.32, 314.60, ["11:55:02" "13:11:56" "14:52:17" "16:58:36" ...
+            "18:58:25" "19:41:28" "19:51:44"], [1706.6 1502.1 1207.0 811.6 425.2 286.0 253.8]
         datetime(1971, 7, 12), 25.826, -15.35, 318.06, ["10:11:32" "11:08:30" "12:20:37" "13:47:39" ...
             "15:17:31" "16:30:31" "17:20:03"], [1887.4 1735.9 1523.9 1251.5 961.6 726.0 570.7]
+        datetime(1971, 7, 12), 25.501, -14.93, 318.46, ["10:11:26" "11:07:51" "12:19:19" "13:45:41" ...
+            "15:15:14" "16:28:33" "17:18:45"], [1892.9 1742.8 1532.7 1262.4 973.5 736.8 579.5]
+        datetime(1971, 7, 12), 25.181, -14.50, 318.86, ["10:11:17" "11:07:09" "12:17:57" "13:43:40" ...
+            "15:12:54" "16:26:32" "17:17:24"], [1898.6 1750.0 1541.9 1273.6 985.7 748.1 588.7]
         datetime(1971, 7, 12), 24.867, -14.05, 319.26, ["10:11:06" "11:06:25" "12:16:32" "13:41:35" ...
             "15:10:30" "16:24:27" "17:15:59"], [1904.6 1757.5 1551.4 1285.2 998.3 759.7 598.2]};
-for k = 1:3
+for k = 1:8
     [day, C3, dec, ra, launch, coast] = deal(mars{k, :});
     nuInf = acosd(-1 / (1 + 6560 * C3 / 398603.2));                % (34)
     for j = 1:7
         az = deg2rad(40 + 10*j);
         w  = lsg.interplanetaryWindows(s, "Mars", deg2rad(ra), deg2rad(dec), day, Azimuths=[az az]);
         w  = w(w.way == "long", :);
-        verifyEqual(testCase, seconds(w.open - day), seconds(duration(launch(j))), AbsTol=3);
+        verifyEqual(testCase, seconds(w.open - day), seconds(duration(launch(j))), AbsTol=8);
         arc = mod(rad2deg(w.arcOpen) - nuInf, 360) - 23 - 25 + 12;
         verifyEqual(testCase, 14.689 * arc, coast(j), AbsTol=0.5);
     end

@@ -1,12 +1,12 @@
-function [az, arc] = asymptoteAzimuth(lat, dec, ra)
+function [az, arc] = asymptoteAzimuth(lat, dec, x)
 %ASYMPTOTEAZIMUTH Launch azimuth whose orbit plane contains a departure asymptote.
 %
-%   [az, arc] = lsg.asymptoteAzimuth(lat, dec, ra)
+%   [az, arc] = lsg.asymptoteAzimuth(lat, dec, x)
 %
 % INPUT (arrays of compatible sizes)
 %   lat    latitude of the launch site                             [rad]
 %   dec    declination of the departure asymptote                  [rad]
-%   ra     right ascension of the site minus that of the asymptote;
+%   x      right ascension of the site minus that of the asymptote;
 %          it grows as the Earth turns                             [rad]
 %
 % OUTPUT
@@ -18,7 +18,7 @@ function [az, arc] = asymptoteAzimuth(lat, dec, ra)
 % two directions. These are the azimuth and the arc of the short way; the
 % long way, with the asymptote behind, has azimuth az + pi and arc 2*pi - arc.
 %
-%       az = atan2(-cos(dec)*sin(ra), cos(lat)*sin(dec) - sin(lat)*cos(dec)*cos(ra))
+%       az = atan2(-cos(dec)*sin(x), cos(lat)*sin(dec) - sin(lat)*cos(dec)*cos(x))
 %
 % The two arguments are the East and North components of the direction of
 % the asymptote at the site, and its Up component is cos(arc): az is the
@@ -29,15 +29,15 @@ function [az, arc] = asymptoteAzimuth(lat, dec, ra)
 %
 % SOURCE
 %   Sergeyevsky, Snyder & Cunniff (1983), Eqs. (9), (17), pp. 9-11, with
-%   their alpha_inf - alpha_L = -ra; atan2 replaces their quadrant rules.
+%   their alpha_inf - alpha_L = -x; atan2 replaces their quadrant rules.
 %
 % EXAMPLE
 %   [az, arc] = lsg.asymptoteAzimuth(deg2rad(28.5), 0, deg2rad(-90));
 %   rad2deg([az arc])                % 90 90: due East, a quarter turn away
 
-east  = -cos(dec) .* sin(ra);
-north = cos(lat) .* sin(dec) - sin(lat) .* cos(dec) .* cos(ra);
-up    = sin(lat) .* sin(dec) + cos(lat) .* cos(dec) .* cos(ra);
+east  = -cos(dec) .* sin(x);
+north = cos(lat) .* sin(dec) - sin(lat) .* cos(dec) .* cos(x);
+up    = sin(lat) .* sin(dec) + cos(lat) .* cos(dec) .* cos(x);
 az  = mod(atan2(east, north), 2*pi);
 arc = atan2(hypot(east, north), up);
 end

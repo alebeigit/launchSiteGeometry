@@ -255,6 +255,34 @@ verifyEqual(testCase, w.close - w.open, days([1; 1]));
 verifyError(testCase, @() lsg.interplanetaryWindows(sys, "Yavne", 1, 0.1, day), ...
     "lsg:interplanetaryWindows:noSector");
 
+% Azimuths that are not two finite angles in radians, no day, a pole.
+for az = {[NaN 1], [0 Inf], [72 108]}
+    verifyError(testCase, @() lsg.interplanetaryWindows(sys, "Kourou", 1, 0.1, day, Azimuths=az{1}), ...
+        "lsg:interplanetaryWindows:azimuths");
+end
+verifyError(testCase, @() lsg.interplanetaryWindows(sys, "Kourou", 1, 0.1, NaT), "MATLAB:validators:mustBeNonmissing");
+verifyError(testCase, @() lsg.interplanetaryWindows(customSites(-90, 100, 200), "s1", 1, 0.1, day), ...
+    "lsg:interplanetaryWindows:pole");
+
+% An asymptote that passes through the zenith or the nadir of the site,
+% where the azimuth jumps: still no window of zero length.
+w = lsg.interplanetaryWindows(sys, "Woomera", 1, sys.sites{"Woomera", "lat"}, day, Azimuths=[pi/2 3*pi/2]);
+verifyEqual(testCase, hours(w.close - w.open), 24, AbsTol=1e-6);
+for name = sys.sites.name(~isnan(sys.sites.azMin)).'
+    for dec = sys.sites{name, "lat"} * [1 -1]
+        w = lsg.interplanetaryWindows(sys, name, 1, dec, day);
+        verifyGreaterThan(testCase, seconds(w.close - w.open), 1, name);
+    end
+end
+
+% A window that opens just after 0 h opens again one sidereal day later.
+omega = sys.earth.omega;
+w = lsg.interplanetaryWindows(sys, "Cape Canaveral", 1, 0.1, day);
+t = seconds(w.open(w.way == "short") - day);
+w = lsg.interplanetaryWindows(sys, "Cape Canaveral", 1 + omega * (100 - t), 0.1, day);
+verifyEqual(testCase, w.way, ["short"; "long"; "short"]);
+verifyEqual(testCase, seconds(w.open([1 3]) - day), 100 + [0; 2*pi/omega], AbsTol=1e-3);
+
 % A datetime with a time zone stands for its instant: 22:00 in New York is
 % 02:00 UTC of the next day.
 w   = lsg.interplanetaryWindows(sys, "Kourou", 1, 0.1, datetime(2027, 6, 19, 22, 0, 0, TimeZone="America/New_York"));

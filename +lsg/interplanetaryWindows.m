@@ -42,9 +42,12 @@ function w = interplanetaryWindows(sys, site, ra, dec, day, opts)
 %   closes is given from 0 h to 24 h.
 %
 % FRAME
-%   ra must be counted from the equinox of date, as the sidereal time is. An
-%   asymptote given in the J2000 (ICRF) frame has a right ascension smaller by
-%   about 0.0128 deg per year since 2000, and gives times 3 s earlier per year.
+%   ra and dec must refer to the equinox and the equator of date, as sidereal
+%   time and latitude do. Trajectory programs give them in the J2000 (ICRF)
+%   frame; to first order, T centuries after 2000,
+%       ra  -> ra  + (m + n*sin(ra)*tan(dec))*T,    m = 4612.4 arcsec,
+%       dec -> dec + n*cos(ra)*T,                   n = 2004.3 arcsec,
+%   from the linear terms of Vallado (2013), Eq. (3-88), p. 228.
 %
 % As in lsg.launchWindows, the launch is an injection into orbit above the
 % site at the window time, and the safety sector is applied to the
@@ -56,14 +59,14 @@ function w = interplanetaryWindows(sys, site, ra, dec, day, opts)
 %
 % EXAMPLE
 %   w = lsg.interplanetaryWindows(lsg.loadSites(), "Cape Canaveral", ...
-%       deg2rad(13.385), deg2rad(5.820), datetime(2027, 6, 20))
+%       deg2rad(13.741), deg2rad(5.968), datetime(2027, 6, 20))
 
 arguments
     sys
     site (1,1) string
     ra (1,1) double {mustBeFinite}
     dec (1,1) double {mustBeInRange(dec, -1.5707963, 1.5707963)}   % pi/2 (validators take literals)
-    day (1,1) datetime
+    day (1,1) datetime {mustBeNonmissing}
     opts.Azimuths (1,2) double = [NaN NaN]
 end
 
@@ -72,9 +75,13 @@ sys = lsg.loadSites(sys);
 [lat, lon] = deal(sys.sites{site, "lat"}, sys.sites{site, "lon"});
 omega  = sys.earth.omega;
 limits = opts.Azimuths;
-if any(isnan(limits)), limits = sys.sites{site, ["azMin" "azMax"]}; end
-assert(~any(isnan(limits)), "lsg:interplanetaryWindows:noSector", ...
+if all(isnan(limits)), limits = sys.sites{site, ["azMin" "azMax"]}; end
+assert(~all(isnan(limits)), "lsg:interplanetaryWindows:noSector", ...
     "%s has no listed range-safety sector: give the allowed azimuths with Azimuths=[azMin azMax].", site);
+assert(all(abs(limits) <= 4*pi), "lsg:interplanetaryWindows:azimuths", ...      % false for NaN
+    "The allowed azimuths must be two finite angles in radians.");
+assert(abs(lat) < pi/2, "lsg:interplanetaryWindows:pole", ...
+    "The launch azimuth is undefined at a pole: %s must lie strictly between the poles.", site);
 
 % x: right ascension of the site minus that of the asymptote. On each way
 % the allowed azimuths can begin or end only where the azimuth is one of the
@@ -92,6 +99,10 @@ for k = 1:2
     on = (arcLimit < pi) == (k == 1) & ~isnan(xLimit);
     x  = sort([mod(xLimit(on), turn); 0; pi]);
     width = diff([x; x(1) + turn]);
+    if limits(1) ~= limits(2)                   % two limits at the same x: no interval between
+        x = x(width > 1e-7);                    % them (1.4 ms), and the azimuth is arbitrary
+        width = diff([x; x(1) + turn]);
+    end
     in = inSector(azimuthOf(x + width/2), limits(1), limits(2));
     first = find(in & ~circshift(in, 1));       % a window opens at x(first)
     last  = find(in & ~circshift(in, -1));      % and closes at the end of interval last

@@ -83,12 +83,12 @@ colors = [st.accent; st.teal(4, :)];            % not the site colors of panel (
 words  = ["trace, satellite northbound" "trace, satellite southbound"];
 for j = 1:2
     u    = linspace(-pi/2, pi/2, 181) + (j - 1) * pi;
-    lam  = unwrap(atan2(cos(inc) * sin(u), cos(u)));
-    lam  = lam + (j - 1) * pi - lam(91);        % centered on the node of this half
+    raU = unwrap(atan2(cos(inc) * sin(u), cos(u)));
+    raU = raU + (j - 1) * pi - raU(91);        % centered on the node of this half
     trace = deg(asin(sin(inc) * sin(u)));
     trace(abs(trace) > 90 - 1e-4) = NaN;        % a polar orbit: no right ascension at the pole
     for turn = deg([0 2*pi])
-        x = deg(lam) + turn;
+        x = deg(raU) + turn;
         x(x < -1e-9 | x > 360 + 1e-9) = NaN;
         if all(isnan(x)), continue, end
         h = plot(ax(1), x, trace, "-", Color=colors(j, :), LineWidth=1.75, DisplayName=words(j));

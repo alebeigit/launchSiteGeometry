@@ -1,9 +1,9 @@
 function az = sectorAzimuths(azMin, azMax)
 %SECTORAZIMUTHS Azimuths from azMin clockwise to azMax, in [0, 2*pi], both ends included.
 %
-% Scalars, radians. A sector that runs through North is in two pieces,
+% Scalars, radians. A safety sector that runs through North is in two pieces,
 % with a NaN between them, so that a curve drawn over az breaks there.
-% NaN when the site has no sector.
+% NaN when the site has no safety sector.
 
 az = NaN;
 if isnan(azMin), return, end
